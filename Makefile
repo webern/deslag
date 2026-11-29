@@ -742,7 +742,7 @@ generate-label-cost: build-label fetch-blobs fetch-spacy
 # Deslag's dev gold's sentences, as tokens with no tags, tagged blind by each voter of
 # $(LABEL)/voters.json through OpenRouter into .label/dev/tags. The spend counts against MAX_USD over
 # the whole of the ledger in the state directory. Needs OPENROUTER_API_KEY. LABEL_FLAGS reach label.py: try
-# LABEL_FLAGS="--voter qwen --limit 1" first, or --dry-run to see a request and not send it.
+# LABEL_FLAGS="--voter qwen --limit 1" first, or --dry-run to see a request without sending it.
 generate-label-dev: build-label
 	@mkdir -p .label/dev
 	$(EXAM_BIN) tokens --gold tests/gold/dev.conllu --out .label/dev/sample.conllu

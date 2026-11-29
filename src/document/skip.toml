@@ -55,9 +55,9 @@ holds = ["@generated", "DO NOT EDIT", "SPDX-FileCopyrightText:", "SPDX-License-I
 # is for `banned_chars`.
 rule = "=-*/#~_."
 
-# Rust and TOML take no table. rustc, clippy and rustfmt take attributes, which a comment does not
-# hold. The tools of TOML read `#:schema`, a path or a URL, and none of the vendored crates writes
-# one.
+# Rust, TOML and make take no table. rustc, clippy and rustfmt take attributes, which a comment does
+# not hold. The tools of TOML read `#:schema`, a path or a URL, and none of the vendored crates
+# writes one. Make does not read a directive in a comment.
 
 [cpp]
 # A line that holds one of these anywhere in it is not prose, all of it, as a marker above is.

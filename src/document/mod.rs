@@ -21,6 +21,7 @@ mod edit;
 mod fence;
 pub(crate) mod frontmatter;
 mod lift;
+mod make_regions;
 mod map;
 mod markdown;
 mod plain;

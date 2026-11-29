@@ -74,6 +74,7 @@ impl RustFile {
             exclude: self.exclude,
             default_globs: DEFAULT_GLOBS,
             extensions: Some(EXTENSIONS),
+            file_names: &[],
             stack: Stack::new(Reader::Rust { surfaces }),
             lints: self.lints,
             overrides: self.overrides,

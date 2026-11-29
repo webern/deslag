@@ -314,7 +314,7 @@ build-release: preflight
 # ---------------------------------------------------------------------------
 # test
 
-# The exam's gates, the product tests and the tooling suite. Needs no fetch, so a fresh clone passes.
+# The exam's gates, the product tests and the tooling suite. It does not need a fetch, so a fresh clone passes.
 test: preflight test-exam test-product test-tools
 
 # The big tier's checks and tests, which a plain cargo test ignores so that it runs offline and with no
@@ -366,7 +366,7 @@ test-fast: preflight
 
 # The owner's hand-tagged gold, scored on its own and never pooled with the dev gold: it was drawn
 # differently (`deslag-gold rank`, the sentences the tagger was least sure of), so pooling biases
-# both. It gates nothing; the set is small and its intervals are wide, so this prints a report and
+# both. It does not gate anything; the set is small and its intervals are wide, so this prints a report and
 # fails only when the exam cannot run. Not a gates.toml set: `gate` prints counts, with no strata and
 # no intervals. Claude proposed the tags of some of these sentences before the owner checked them, so
 # a Claude adjudicator's score on this set may read high. test-exam and ci-fast print its Metrics block
@@ -376,8 +376,8 @@ test-owner: preflight
 
 # Every voter's tags in .label/dev and .label/owner, scored by `deslag-exam score --import` against the
 # gold the sample was made from, which is the voter's accuracy on it before any merge. Reads what the
-# generate-label-* targets wrote and calls no model. Not part of test: it needs them to have run. A voter
-# that abstained on a sentence has no tags for it, which the import cannot score: it says so and goes
+# generate-label-* targets wrote and does not call a model. Not part of test: it needs them to have run. A voter
+# that abstained on a sentence does not have tags for it, which the import cannot score: it says so and goes
 # on, and generate-label-report-* grades it on the sentences it answered.
 test-label: preflight
 	@for set in dev owner; do \
@@ -435,9 +435,9 @@ test-python: preflight-python
 	DESLAG_EXAM_REQUIRED=1 python3 -m unittest discover -b -s $(TRAIN) -p 'test_*.py'
 	python3 -m unittest discover -b -s $(LABEL) -p 'test_*.py'
 
-# Sweeps deslag's own source and the vendored crates of Cargo.lock with deslag-sweep, which checks the
+# Sweeps deslag's source and the vendored crates of Cargo.lock with deslag-sweep, which checks the
 # comment scanners against the real lexers, and fails on any non-zero exit: the scanners differ from a
-# lexer, or the sweep cannot run. Then a test of deslag's own reads every comment of those crates as a
+# lexer, or the sweep cannot run. Then one of deslag's tests reads every comment of those crates as a
 # region of prose and checks that each is written back as the file holds it; it prints the counts. It
 # then sweeps the C and C++ of the crates that $(CRATES)/c/Cargo.lock names, once as C and once as C++,
 # since each grammar judges a different set of headers. It prints the sweep's TOML, so a log shows
@@ -450,19 +450,19 @@ test-scanners: preflight fetch-crates
 	cargo run $(CARGO_FLAGS) --quiet $(SWEEP) $(SWEEP_TARGET) -- c .crates/c/vendor
 	cargo run $(CARGO_FLAGS) --quiet $(SWEEP) $(SWEEP_TARGET) -- cpp .crates/c/vendor
 
-# The silver batches of the unpacked image, which need no checkout but the voters' snapshot each carries:
+# The silver batches of the unpacked image, which need only the voters' snapshot each carries:
 # `silver check` takes each batch, the retired ones too, against what it recorded and nothing of the
 # machine it runs on, so a batch that passed once passes forever, on any machine. (The paths of the
 # machine that made a batch are scanned for only where it is made, by `silver build` and `silver build
 # --check-part`.) `silver standing` holds the live ones to the two rules that never lapse, no
 # repository that is reserved now and no fixture that is excluded now, and says how to clear a failure.
-# Both pass when the image has no silver/. test-blobs runs it, after the fetch.
+# Both pass when the image does not have a silver/. test-blobs runs it, after the fetch.
 test-silver: preflight fetch-blobs
 	cargo run $(CARGO_FLAGS) --quiet -p deslag-exam --bin deslag-gold -- silver check
 	cargo run $(CARGO_FLAGS) --quiet -p deslag-exam --bin deslag-gold -- silver standing
 
 # The exam's full report for spaCy on the treebank's dev set: the import file from generate-spacy,
-# scored on deslag's own tokens. The saved run goes beside it, for `deslag-exam compare`. Not part
+# scored on deslag's tokens. The saved run goes beside it, for `deslag-exam compare`. Not part
 # of test: it needs the network, a few GB and minutes.
 test-spacy: generate-spacy
 	cargo run $(CARGO_FLAGS) --quiet -p deslag-exam -- score --gold $(EWT_DEV) --import .spacy/ewt-dev.import.conllu --save .spacy/ewt-dev.run.json
@@ -495,7 +495,7 @@ test-tier: preflight fetch-blobs
 # take, how long the binary takes to check one small file, and its size, and fails when one is over its
 # bound: the tier read at 5 MB a second, rounded up to a whole second; 1 s; 200 MB. The bounds are the
 # Performance Characteristics of docs/design/deslag.desired.md, which are about a release build, and
-# the timer judges nothing in debug. It needs the machine to itself, so the time workflow runs it alone
+# the timer does not judge a debug build. It needs the machine to itself, so the time workflow runs it alone
 # on a runner.
 test-time: preflight fetch-blobs
 	cargo build $(CARGO_FLAGS) --release -p deslag --bin deslag
@@ -611,8 +611,8 @@ clean-train:
 ci: CARGO_FLAGS += --locked
 ci: preflight check build test test-blobs test-scanners
 
-# The pre-push gate, product only. Preflight stays first, as in every gate: it costs
-# nothing and is how a new machine or worktree learns what it lacks. test-exam and
+# The pre-push gate, product only. Preflight stays first, as in every gate: it does not cost
+# anything and is how a new machine or worktree learns what it lacks. test-exam and
 # test-product run in Cargo.toml's fast profile. test-tools, the slowest offline set,
 # the big tier and test-python are left to CI.
 ci-fast: CARGO_FLAGS += --locked
@@ -689,13 +689,13 @@ fetch-spacy:
 
 # The baselines (deslag's tagger and the most-common tag, saved as runs), then the Brill tagger
 # trained on the treebank's train set, its rules cut off on the treebank's dev set, tagging deslag's
-# own tokens of the dev and owner sets into .train/*.brill.import.conllu, and its initial tagger alone into
+# tokens of the dev and owner sets into .train/*.brill.import.conllu, and its initial tagger alone into
 # .train/*.brillinit.import.conllu, for `deslag-exam score --import`. The model is
 # .train/brill.model.json and the rules .train/brill.rules.txt. Nothing in ci reads or runs it.
 generate-brill: preflight fetch-ewt
 	@CARGO_FLAGS="$(CARGO_FLAGS)" $(TRAIN)/run.sh generate-brill
 
-# The baselines, then deslag's own readings of the treebank's train set and the dev and owner sets, from
+# The baselines, then deslag's readings of the treebank's train set and the dev and owner sets, from
 # `deslag-exam readings`, and the Brill tagger trained on them: deslag's `Sure` words frozen, a rule
 # picking only among the tags deslag keeps, its rules cut and its confidence counted on the
 # treebank's dev set. It tags the dev and owner sets into .train/*.brilldeslag.import.conllu; the model is
@@ -714,7 +714,7 @@ generate-brill-percept: preflight fetch-ewt
 
 # The 50 sentences of the 500-sentence draw's labels that the owner reviews, drawn at random by a seed
 # from .label/draw500/merge/labelled.conllu into .label/draw500/merge/audit.conllu, each its own pick_id.
-# Run generate-label-cost first. Calls no model.
+# Run generate-label-cost first. Does not call a model.
 generate-label-audit: build-label
 	$(GOLD_BIN) --dir .label/draw500 audit --count 50
 
@@ -742,7 +742,7 @@ generate-label-cost: build-label fetch-blobs fetch-spacy
 # Deslag's dev gold's sentences, as tokens with no tags, tagged blind by each voter of
 # $(LABEL)/voters.json through OpenRouter into .label/dev/tags. The spend counts against MAX_USD over
 # the whole of the ledger in the state directory. Needs OPENROUTER_API_KEY. LABEL_FLAGS reach label.py: try
-# LABEL_FLAGS="--voter qwen --limit 1" first, or --dry-run to see a request and send none.
+# LABEL_FLAGS="--voter qwen --limit 1" first, or --dry-run to see a request and not send it.
 generate-label-dev: build-label
 	@mkdir -p .label/dev
 	$(EXAM_BIN) tokens --gold tests/gold/dev.conllu --out .label/dev/sample.conllu
@@ -774,7 +774,7 @@ generate-label-owner: build-label
 	python3 $(LABEL)/label.py tag --dir .label/owner --max-usd $(MAX_USD) --gold-bin $(GOLD_BIN) $(LABEL_FLAGS)
 
 # Each voter, the words they agreed on, the words Claude decided and the pipeline, graded on the dev gold
-# with 95% sentence-bootstrap intervals, to .label/dev/$(LABEL_INTO)/report.txt and report.tsv. Calls no
+# with 95% sentence-bootstrap intervals, to .label/dev/$(LABEL_INTO)/report.txt and report.tsv. Does not call a
 # model. After a spaCy variant, LABEL_INTO=merge-spacy grades it; the paired difference from the plain
 # merge is LABEL_INTO=merge-spacy LABEL_REPORT_FLAGS="--versus merge"; likewise merge-gemma against merge.
 # The report refuses a voter whose tags file a later run has overwritten since the merge.
@@ -784,7 +784,7 @@ generate-label-report-dev: build-label
 generate-label-report-owner: build-label
 	$(GOLD_BIN) --dir .label/owner report --gold tests/gold/owner.conllu --into $(LABEL_INTO) $(LABEL_REPORT_FLAGS)
 
-# spaCy's tags of .label/dev and .label/owner, from deslag's own tokens, recorded as the run `spacy`:
+# spaCy's tags of .label/dev and .label/owner, from deslag's tokens, recorded as the run `spacy`:
 # tags/spacy.conllu, and a row of runs.tsv with how long it took. Run after generate-label-dev and
 # generate-label-owner. Minutes, and nothing in ci.
 generate-label-spacy: build-label fetch-spacy
@@ -792,7 +792,7 @@ generate-label-spacy: build-label fetch-spacy
 	$(LABEL)/spacy.sh .label/owner
 
 # The baselines (deslag's tagger and the most-common tag, saved as runs), then the perceptron trained
-# on the treebank's train set, its confidence tuned on the treebank's dev set, tagging deslag's own
+# on the treebank's train set, its confidence tuned on the treebank's dev set, tagging deslag's
 # tokens of the dev and owner sets into .train/*.percept.import.conllu, for `deslag-exam score --import`. The
 # weights are .train/percept.weights.json. Nothing in ci reads or runs it, and training takes a
 # minute or two.
@@ -813,7 +813,7 @@ generate-shapes: preflight fetch-ewt fetch-blobs
 # never over another. The first build is the draft the audit is drawn from, in
 # $(SILVER_DRAFT_DIR)/$(SILVER_NAME); the final one adds SILVER_BUILD_FLAGS="--audit $(SILVER_DIR)/audit
 # --archive-sha256 SHA", and --noise NAME=FILE for each calibration report, and goes in
-# $(SILVER_BATCH_DIR)/$(SILVER_NAME). Calls no model.
+# $(SILVER_BATCH_DIR)/$(SILVER_NAME). Does not call a model.
 generate-silver-assemble: build-label fetch-blobs
 	@[ -n "$(SILVER_NAME)" ] || { echo "SILVER_NAME=YYYY-MM-DD-slug names the batch" >&2; exit 2; }
 	@[ -n "$(SILVER_ANNOTATIONS_LICENSE)" ] || { echo "SILVER_ANNOTATIONS_LICENSE is the licence the labels are published under, which the owner chooses; it is MIT unless set" >&2; exit 2; }
@@ -823,7 +823,7 @@ generate-silver-assemble: build-label fetch-blobs
 
 # The silver set, drawn once and dealt into SILVER_PARTS parts, $(SILVER_DIR)/part-01 and on, each a draw of its
 # own with the same mix to within a sentence. The sentences of an earlier draw are left out with
-# SILVER_DRAW_FLAGS="--per-file 3 --per-repo 12 --exclude-draws FILE". Reads the big tier and calls no model.
+# SILVER_DRAW_FLAGS="--per-file 3 --per-repo 12 --exclude-draws FILE". Reads the big tier and does not call a model.
 # Until the batch is published, rank and queue leave the parts' repositories out of an owner's queue.
 generate-silver-draw: build-label fetch-blobs
 	$(GOLD_BIN) draw --dir $(SILVER_DIR) --prefix $(SILVER_PREFIX) --parts $(SILVER_PARTS) --mix $(SILVER_MIX) $(SILVER_DRAW_FLAGS)
@@ -832,14 +832,14 @@ generate-silver-draw: build-label fetch-blobs
 # $(LABEL)/voters.json tag it at once, each in a process of its own (they lock the sample directory and the
 # ledger, which a test shows), then spaCy tags it and is recorded as a run. Needs OPENROUTER_API_KEY; MAX_USD
 # caps the ledger over every checkout; LABEL_FLAGS reach label.py tag, so LABEL_FLAGS="--limit 1" is a smoke
-# run, which never writes the lock of the parts, and --dry-run sends nothing; with either, spaCy does not
+# run, which never writes the lock of the parts, and --dry-run does not send a request; with either, spaCy does not
 # run. A voter that fails is named, and spaCy does not run. Then the person
 # running the labelling drives `label.py status --dir $(SILVER_DIR)/part-NN`, the judge step and handoff-run
 # for Opus, and `deslag-gold silver build --check-part`.
 generate-silver-part: build-label fetch-spacy
 	$(LABEL)/silver-part.sh "$(SILVER_DIR)" "$(PART)" "$(MAX_USD)" "$(GOLD_BIN)" $(LABEL_FLAGS)
 
-# The exam's file-import path, run on the treebank's dev set: deslag's own tokens go to spaCy, and
+# The exam's file-import path, run on the treebank's dev set: deslag's tokens go to spaCy, and
 # its tags come back as .spacy/ewt-dev.import.conllu, for `deslag-exam score --import`. Nothing in
 # ci reads or runs it, and the model takes minutes.
 generate-spacy: preflight fetch-ewt fetch-spacy

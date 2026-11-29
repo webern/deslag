@@ -300,7 +300,13 @@ fn a_leaf_is_in_a_frozen_config_once_its_since_is_released() {
         let at = Version::Release(release.clone());
         for leaf in &paths.leaves {
             let since = paths.since.get(leaf).expect("every leaf has a since");
-            let named = frozen::names(&value, leaf);
+            // A lint setting is named by the one of any section, but a section that arrived after
+            // the release is not in its config, whatever its siblings name.
+            let section_there = leaf
+                .split_once('.')
+                .and_then(|(section, _)| paths.since.get(section))
+                .is_none_or(|section| *section <= at);
+            let named = section_there && frozen::names(&value, leaf);
             if named != (*since <= at) {
                 wrong.push(format!(
                     "`{leaf}` arrived in {since}, and tests/configs/{release}/ {} it",
@@ -408,7 +414,12 @@ fn each_line_entry_of_the_fill_names_a_line_of_the_frozen_repo() {
             .map(str::to_string)
     };
     assert_eq!(line("md"), Some(frozen::FILL_HTML_LINE.to_string()));
-    for (section, marker) in [("rust", "///"), ("cpp", "///"), ("toml", "#")] {
+    for (section, marker) in [
+        ("rust", "///"),
+        ("cpp", "///"),
+        ("toml", "#"),
+        ("make", "#"),
+    ] {
         assert_eq!(
             line(section),
             Some(format!("{marker} {}", frozen::FILL_SPACE_LINE)),

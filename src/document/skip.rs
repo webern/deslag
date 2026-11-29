@@ -44,6 +44,8 @@ struct SkipFile {
     cpp: Table,
     #[serde(default)]
     toml: Table,
+    #[serde(default)]
+    make: Table,
 }
 
 #[derive(Debug, Deserialize)]
@@ -90,6 +92,9 @@ impl SkipFile {
             &file.toml.lines,
             &file.toml.separators,
             &file.toml.directives,
+            &file.make.lines,
+            &file.make.separators,
+            &file.make.directives,
         ];
         if lists.iter().any(|list| list.iter().any(String::is_empty)) {
             return Err("an entry is empty".to_string());
@@ -102,7 +107,8 @@ impl SkipFile {
             .directives
             .iter()
             .chain(&file.cpp.directives)
-            .chain(&file.toml.directives);
+            .chain(&file.toml.directives)
+            .chain(&file.make.directives);
         if let Some(label) = directives
             .into_iter()
             .find(|name| LABELS.contains(&name.as_str()))
@@ -151,6 +157,7 @@ impl List {
             Language::Rust => &file.rust,
             Language::Cpp => &file.cpp,
             Language::Toml => &file.toml,
+            Language::Make => &file.make,
         };
         List {
             file,
@@ -511,6 +518,7 @@ mod tests {
             rust: Table::default(),
             cpp: Table::default(),
             toml: Table::default(),
+            make: Table::default(),
         });
         List {
             file,

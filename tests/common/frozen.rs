@@ -65,6 +65,7 @@ pub fn repo(path: &Path, extension: &str) -> Repo {
         &format!("/// {FILL_QUOTE}\n{}int a;\n", space("///")),
     );
     repo.write("Cargo.toml", &format!("# {FILL_QUOTE}\n{}", space("#")));
+    repo.write("Makefile", &format!("# {FILL_QUOTE}\n{}", space("#")));
     repo
 }
 

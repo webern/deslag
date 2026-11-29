@@ -1,7 +1,9 @@
 //! How a file is read into a [`Document`]: which reader, and what it needs to read again.
 
 use super::region::Markup;
-use super::{Document, Surface, cpp_regions, fence, plain, rust_regions, toml_regions};
+use super::{
+    Document, Surface, cpp_regions, fence, make_regions, plain, rust_regions, toml_regions,
+};
 
 /// Names a language whose comments are read. The region readers, the skip list and [`Fences`] use
 /// it: each language has its own lists of directives and line rules that are not prose.
@@ -13,6 +15,8 @@ pub enum Language {
     Cpp,
     /// TOML.
     Toml,
+    /// GNU make.
+    Make,
 }
 
 impl Language {
@@ -22,6 +26,7 @@ impl Language {
             Language::Rust => "rust",
             Language::Cpp => "cpp",
             Language::Toml => "toml",
+            Language::Make => "make",
         }
     }
 
@@ -30,7 +35,7 @@ impl Language {
     fn reads(self, surface: Surface) -> bool {
         match self {
             Language::Rust | Language::Cpp => true,
-            Language::Toml => surface == Surface::Comment,
+            Language::Toml | Language::Make => surface == Surface::Comment,
         }
     }
 }
@@ -50,7 +55,8 @@ pub struct Fences {
 impl Fences {
     /// Every language whose fenced code deslag reads, and both kinds of comment in each: what
     /// `[md]` reads when its config names no `fences`. TOML has the comment surface only, and the
-    /// doc comment surface does not read a fence of it.
+    /// doc comment surface does not read a fence of it. A make fence is not read: no config names
+    /// one.
     pub fn all() -> Fences {
         Fences {
             languages: vec![Language::Rust, Language::Cpp, Language::Toml],
@@ -84,13 +90,18 @@ pub enum Reader {
         /// The kinds of comment to read. The rest of the file is not read.
         surfaces: Vec<Surface>,
     },
+    /// A Makefile: the `#` comments that make strips, as a region of prose for each run of them.
+    Make {
+        /// The kinds of comment to read. The rest of the file is not read.
+        surfaces: Vec<Surface>,
+    },
 }
 
 impl Reader {
     /// What reads the text of a region of `surface`, which is fixed by the reader and the surface
     /// and by nothing else. A Rust doc comment is Markdown and its other comments are plain. A C or
-    /// C++ comment is plain, a doc comment too: Markdown reads a diagram in one as prose. A TOML
-    /// comment is plain.
+    /// C++ comment is plain, a doc comment too: Markdown reads a diagram in one as prose. A TOML or
+    /// Makefile comment is plain.
     pub(crate) fn markup(&self, surface: Surface) -> Markup {
         match (self, surface) {
             (Reader::Markdown { .. }, _) | (Reader::Rust { .. }, Surface::DocComment) => {
@@ -98,7 +109,7 @@ impl Reader {
             }
             (Reader::Plain, _)
             | (Reader::Rust { .. }, Surface::Comment)
-            | (Reader::Cpp { .. } | Reader::Toml { .. }, _) => Markup::Plain,
+            | (Reader::Cpp { .. } | Reader::Toml { .. } | Reader::Make { .. }, _) => Markup::Plain,
         }
     }
 }
@@ -137,6 +148,7 @@ impl Stack {
             Reader::Rust { surfaces } => rust_regions::read(self, surfaces, source),
             Reader::Cpp { surfaces } => cpp_regions::read(self, surfaces, source),
             Reader::Toml { surfaces } => toml_regions::read(self, surfaces, source),
+            Reader::Make { surfaces } => make_regions::read(self, surfaces, source),
         }
     }
 
@@ -154,7 +166,10 @@ impl Stack {
             (Reader::Plain, Need::Sentences | Need::Text) => true,
             (Reader::Plain, Need::File) => false,
             (
-                Reader::Rust { surfaces } | Reader::Cpp { surfaces } | Reader::Toml { surfaces },
+                Reader::Rust { surfaces }
+                | Reader::Cpp { surfaces }
+                | Reader::Toml { surfaces }
+                | Reader::Make { surfaces },
                 _,
             ) => surfaces
                 .iter()
@@ -167,7 +182,9 @@ impl Stack {
         match need {
             Need::File => "the whole file, which only [md] reads".to_string(),
             Need::Sentences | Need::Text => match self.outer {
-                Reader::Toml { .. } => "prose, which the comment surface gives".to_string(),
+                Reader::Toml { .. } | Reader::Make { .. } => {
+                    "prose, which the comment surface gives".to_string()
+                }
                 _ => "prose, which the doc_comment and comment surfaces give".to_string(),
             },
         }
@@ -178,17 +195,17 @@ impl Stack {
         match &self.outer {
             Reader::Markdown { .. } => "Markdown".to_string(),
             Reader::Plain => "plain text".to_string(),
-            Reader::Rust { surfaces } | Reader::Cpp { surfaces } | Reader::Toml { surfaces } => {
-                match surfaces.as_slice() {
-                    [] => "no surface".to_string(),
-                    [only] => format!("the {} surface", only.name()),
-                    several => {
-                        let names: Vec<&str> =
-                            several.iter().map(|surface| surface.name()).collect();
-                        format!("the surfaces {}", names.join(" and "))
-                    }
+            Reader::Rust { surfaces }
+            | Reader::Cpp { surfaces }
+            | Reader::Toml { surfaces }
+            | Reader::Make { surfaces } => match surfaces.as_slice() {
+                [] => "no surface".to_string(),
+                [only] => format!("the {} surface", only.name()),
+                several => {
+                    let names: Vec<&str> = several.iter().map(|surface| surface.name()).collect();
+                    format!("the surfaces {}", names.join(" and "))
                 }
-            }
+            },
         }
     }
 
@@ -232,12 +249,18 @@ impl Stack {
                 }
             }
             Reader::Plain => Markup::Plain.name().to_string(),
-            Reader::Rust { surfaces } | Reader::Cpp { surfaces } | Reader::Toml { surfaces }
+            Reader::Rust { surfaces }
+            | Reader::Cpp { surfaces }
+            | Reader::Toml { surfaces }
+            | Reader::Make { surfaces }
                 if surfaces.is_empty() =>
             {
                 "nothing".to_string()
             }
-            Reader::Rust { surfaces } | Reader::Cpp { surfaces } | Reader::Toml { surfaces } => {
+            Reader::Rust { surfaces }
+            | Reader::Cpp { surfaces }
+            | Reader::Toml { surfaces }
+            | Reader::Make { surfaces } => {
                 let each: Vec<String> = surfaces
                     .iter()
                     .map(|surface| {
@@ -264,11 +287,19 @@ mod tests {
         let all = Fences::all();
         // A match with no wildcard, so a new variant is not compiled until it is listed here, and
         // the test then fails until `Fences::all` lists it, or says here that it does not.
-        for language in [Language::Rust, Language::Cpp, Language::Toml] {
+        for language in [
+            Language::Rust,
+            Language::Cpp,
+            Language::Toml,
+            Language::Make,
+        ] {
             match language {
                 Language::Rust | Language::Cpp | Language::Toml => {
                     assert!(all.languages.contains(&language));
                 }
+                // `[md]` cannot name a make fence, so a default that read one would be a change of
+                // meaning for every config.
+                Language::Make => assert!(!all.languages.contains(&language)),
             }
         }
         for surface in [Surface::DocComment, Surface::Comment] {

@@ -5,7 +5,7 @@ up, follow the steps in order; with a config, steps 4 and 5.
 
 deslag lints LLM-written prose. A lint fails a file that breaks one rule of the config, and its
 report says how to fix it. The repository's human owns the limits: propose them, show what each
-would fail, and never raise one, or add an override or exclude, only to pass a check.
+would fail, and never raise one, or add an override, `exclude` or `off`, only to pass a check.
 
 ## 1. Find the config
 
@@ -34,8 +34,8 @@ Keep generated and vendored code out. A pattern with `/` matches the path from t
 matches the file name anywhere, and `**` crosses directories. Without `globs`, every file of the
 kind is read.
 
-An override cannot turn a lint off, so leave generated code out with `exclude`, which takes the same
-patterns as `globs` and works in an override too:
+Leave generated code out with `exclude`, which takes the same patterns as `globs` and works in an
+override too:
 
 ```toml
 [rust]
@@ -86,9 +86,10 @@ the first run is a tuning session. Tell the human what each lint fails and propo
 limit above the file's size: add 10%, at least 500 bytes. A file needing more gets an override.
 
 Fix the prose by the report's advice, in the comment or fence it names. Never hide text, split a
-file, rephrase around a lint or write an `allow` entry: only a human exempts a sentence, so give
-them its text and a reason. `deslag fix [PATH]...` replaces banned characters where it can prove the
-text reads as before; `--dry-run` does not write a file. Ask before fixing a human's file.
+file, rephrase around a lint, or write an `allow` entry or an `off`: only a human exempts text or
+turns a lint off, so give them the text and a reason. `deslag fix [PATH]...` replaces banned
+characters where it can prove the text reads as before; `--dry-run` does not write a file. Ask
+before fixing a human's file.
 
 ## 6. CI, and the next agent
 

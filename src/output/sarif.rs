@@ -50,11 +50,11 @@ pub fn render(report: &Report) -> String {
         rules.push(json!({
             "id": ALLOW_RULE,
             "shortDescription": { "text": "An allow entry of the config must hold." },
-            "fullDescription": { "text": "An allow entry exempts one sentence from one lint. It \
-                fails the run when its file or its sentence is gone, the sentence is quoted twice, \
-                or the lint finds nothing in it." },
+            "fullDescription": { "text": "An allow entry exempts one sentence, line or paragraph \
+                from one lint. It fails the run when its file or its text is gone, the text is \
+                there twice, or the lint finds nothing in it." },
             "help": { "text": "An agent may delete an entry, which only tightens the check, and \
-                never writes or changes one: only a human exempts a sentence." },
+                never writes or changes one: only a human exempts text." },
             "defaultConfiguration": { "level": "error" },
         }));
     }

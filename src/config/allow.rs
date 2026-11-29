@@ -1,10 +1,11 @@
-//! The `allow` entries of a section: the one way to exempt a sentence from a lint.
+//! The `allow` entries of a section: the one way to exempt a sentence, a line or a paragraph from a
+//! lint.
 //!
 //! A sentence can have to stay as written, such as a dated record or a quoted title. An entry names
 //! the file, the lint and the one sentence, and says why. It is the config's, not the text's: every
-//! exemption is in one file a reviewer reads, and a lint is never turned off for a whole file.
-//! Only a human writes one. An agent leaves the sentence as it is and gives the human the sentence
-//! and a reason.
+//! exemption is in one file a reviewer reads. An entry never turns a lint off for a whole file; an
+//! override's `off` does that, and only a human writes either. An agent leaves the sentence as it
+//! is and gives the human the sentence and a reason.
 //!
 //! `AllowFile` is an entry as it is written; [`Allow`] is one that loading has checked. What an
 //! entry does to a run is in [`crate::lint::allow`].
@@ -12,11 +13,15 @@
 //! An entry names a sentence by its `quote`. `banned_chars` also reports characters that no
 //! sentence holds, in frontmatter, in HTML and between sentences; an entry for the lint may name
 //! the whole line such a character is on by `line`, in place of `quote`. No other lint takes a
-//! `line`: its findings are in sentences.
+//! `line`: its findings are in sentences, or, for `density`, in paragraphs and list items.
 //!
-//! A lint takes an entry only when its findings sit in one sentence. The rest are refused when the
-//! config loads, each with the setting that bounds it, and a `match` on [`Lint`] without a wildcard
-//! makes every new lint choose.
+//! `density` finds a paragraph or a list item, so its entry's `quote` is the whole block: the text
+//! of its sentences, folded as a sentence quote is. Any edit to the block stops the quote matching,
+//! and the block is judged again.
+//!
+//! A lint takes an entry only when its findings sit in one sentence or one block. The rest are
+//! refused when the config loads, each with the setting that bounds it, and a `match` on [`Lint`]
+//! without a wildcard makes every new lint choose.
 //!
 //! What a reviewer reads in an entry must be all there is in it. A `quote` may hold any character
 //! but a control character other than a tab, CR or LF, since it must equal the sentence, which the
@@ -40,16 +45,16 @@ use crate::lint::banned_chars;
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AllowFile {
-    /// The file the sentence or line is in, written as a report prints it: relative to the repo
+    /// The file the sentence, line or paragraph is in, written as a report prints it: relative to the repo
     /// root, `/`-separated, with no glob. One entry names one file. A `path` or `reason` may not
     /// hold a character that shows as nothing or acts on the reader: a control or format
     /// character, another default-ignorable one, or a blank other than the ASCII space; a
     /// `reason` may hold a tab, CR or LF.
     #[schemars(extend("since" = "0.0.3"))]
     path: String,
-    /// The lint to exempt the sentence or line from, one of `banned_chars`, `banned_phrases`,
-    /// `verbs_no_nouns`, `not_at_all`, `verbs_nothing`, `possessive_own` and `denial_tail`. One entry
-    /// names one lint.
+    /// The lint to exempt the sentence, line or paragraph from, one of `banned_chars`,
+    /// `banned_phrases`, `verbs_no_nouns`, `not_at_all`, `verbs_nothing`, `possessive_own`,
+    /// `denial_tail` and `density`. One entry names one lint.
     #[schemars(schema_with = "lint_schema")]
     #[schemars(extend("since" = "0.0.3"))]
     lint: String,
@@ -63,12 +68,14 @@ pub(super) struct AllowFile {
     /// must match exactly, a no-break space included. The file must hold the sentence once, and
     /// the lint must find something in it, or the entry fails the run. A `quote` may hold any
     /// character but a control character other than a tab, CR or LF, since it must equal the
-    /// sentence, which the file holds anyway. Reports, notices and `deslag explain` write each
-    /// character that shows as nothing or acts on the reader as `<U+XXXX>`.
+    /// sentence, which the file holds anyway. For `density`, the whole paragraph or list item: the
+    /// text of its sentences, from the first to the last, folded as a sentence is, without a list
+    /// item's marker. Reports, notices and `deslag explain` write each character that shows as
+    /// nothing or acts on the reader as `<U+XXXX>`.
     #[schemars(extend("since" = "0.0.3"))]
     #[serde(default)]
     quote: Option<String>,
-    /// Why the sentence or line must stay as it is. Required. A `path` or `reason` may not hold a
+    /// Why the sentence, line or paragraph must stay as it is. Required. A `path` or `reason` may not hold a
     /// character that shows as nothing or acts on the reader: a control or format character,
     /// another default-ignorable one, or a blank other than the ASCII space; a `reason` may hold a
     /// tab, CR or LF.
@@ -109,22 +116,19 @@ fn takes(lint: Lint) -> Result<(), &'static str> {
         | Lint::NotAtAll
         | Lint::VerbsNothing
         | Lint::PossessiveOwn
-        | Lint::DenialTail => Ok(()),
+        | Lint::DenialTail
+        | Lint::Density => Ok(()),
         Lint::MaxSizeBytes => Err(
             "its finding is the whole file. Set the budget in an override of the file: \
-             `lints.max_size_bytes.value`",
+             `lints.max_size_bytes.value`, or turn it off there with `off`",
         ),
         Lint::MaxEmphasis => Err(
             "its finding is the share of emphasis across the whole file. Set the limits in an \
-             override of the file: `lints.max_emphasis`",
+             override of the file: `lints.max_emphasis`, or turn it off there with `off`",
         ),
         Lint::RepoLayout => Err(
             "its finding is the layout of the whole file. Set the limits in an override of the \
-             file: `lints.repo_layout`",
-        ),
-        Lint::Density => Err(
-            "its finding is a paragraph or list item, not a sentence. Set the limits in an \
-             override of the file: `lints.density`",
+             file: `lints.repo_layout`, or turn it off there with `off`",
         ),
     }
 }
@@ -140,9 +144,10 @@ fn takes_line(lint: Lint) -> Result<(), &'static str> {
         | Lint::VerbsNothing
         | Lint::PossessiveOwn
         | Lint::DenialTail => Err("its findings are in sentences. Name the sentence with `quote`"),
-        Lint::MaxSizeBytes | Lint::MaxEmphasis | Lint::RepoLayout | Lint::Density => {
-            Err("it takes no entry")
+        Lint::Density => {
+            Err("its findings are paragraphs and list items. Name the block with `quote`")
         }
+        Lint::MaxSizeBytes | Lint::MaxEmphasis | Lint::RepoLayout => Err("it takes no entry"),
     }
 }
 
@@ -153,13 +158,25 @@ pub enum Names {
     Sentence(String),
     /// One line, by its whole text, as the config writes it, for a finding that no sentence holds.
     Line(String),
+    /// One paragraph or list item, by its whole text, as the config writes it: the quote of a
+    /// `density` entry.
+    Block(String),
 }
 
 impl Names {
     /// The text the entry gives, a quote or a line.
     pub fn text(&self) -> &str {
         match self {
-            Names::Sentence(text) | Names::Line(text) => text,
+            Names::Sentence(text) | Names::Line(text) | Names::Block(text) => text,
+        }
+    }
+
+    /// What the entry names, as a report says it: "sentence", "line" or "paragraph or list item".
+    pub fn noun(&self) -> &'static str {
+        match self {
+            Names::Sentence(_) => "sentence",
+            Names::Line(_) => "line",
+            Names::Block(_) => "paragraph or list item",
         }
     }
 
@@ -178,11 +195,11 @@ pub struct Allow {
     pub index: usize,
     /// The file, relative to the repo root.
     pub path: String,
-    /// The lint it exempts the sentence or line from.
+    /// The lint it exempts the sentence, line or paragraph from.
     pub lint: Lint,
-    /// The sentence or the line it names, as the config writes it.
+    /// The sentence, line or paragraph it names, as the config writes it.
     pub names: Names,
-    /// Why the sentence or line stays.
+    /// Why the sentence, line or paragraph stays.
     pub reason: String,
 }
 
@@ -202,7 +219,7 @@ impl Allow {
         self.section == other.section
             && self.path == other.path
             && self.lint == other.lint
-            && self.names.is_line() == other.names.is_line()
+            && std::mem::discriminant(&self.names) == std::mem::discriminant(&other.names)
             && fold(self.names.text()) == fold(other.names.text())
     }
 }
@@ -223,10 +240,12 @@ pub(super) fn compile(
         };
         if file.reason.trim().is_empty() {
             return Err(refuse(
-                ".reason is empty; an exemption says why the sentence must stay".to_string(),
+                ".reason is empty; an exemption says why the text must stay".to_string(),
             ));
         }
+        let block = file.lint == Lint::Density.id();
         let names = match (file.quote, file.line) {
+            (Some(quote), None) if block => Names::Block(quote),
             (Some(quote), None) => Names::Sentence(quote),
             (None, Some(line)) => Names::Line(line),
             (Some(_), Some(_)) => {
@@ -245,10 +264,11 @@ pub(super) fn compile(
         };
         match &names {
             // A lone CR counts as layout here, since no sentence is only that.
-            Names::Sentence(quote) if fold_quote(quote, false).is_empty() => {
-                return Err(refuse(
-                    ".quote is empty; an exemption names the sentence it exempts".to_string(),
-                ));
+            Names::Sentence(quote) | Names::Block(quote) if fold_quote(quote, false).is_empty() => {
+                return Err(refuse(format!(
+                    ".quote is empty; an exemption names the {} it exempts",
+                    names.noun()
+                )));
             }
             Names::Line(line) if fold(line).is_empty() => {
                 return Err(refuse(
@@ -300,7 +320,7 @@ pub(super) fn compile(
         }
         match &names {
             // Any other character may be in a quote, since the sentence it must equal holds it too.
-            Names::Sentence(quote) => {
+            Names::Sentence(quote) | Names::Block(quote) => {
                 if let Some(ch) = quote.chars().find(|ch| ch.is_control() && !layout(*ch)) {
                     return Err(refuse(format!(
                         ".quote holds {}, a control character; a quote may not hold one other \
@@ -330,10 +350,14 @@ pub(super) fn compile(
             reason: file.reason,
         };
         if let Some(first) = entries.iter().find(|first| first.is_same_as(&entry)) {
-            let one = if entry.names.is_line() {
-                "line, since exempting every copy would let a line be pasted elsewhere"
-            } else {
-                "sentence"
+            let one = match entry.names {
+                Names::Line(_) => {
+                    "line, since exempting every copy would let a line be pasted elsewhere"
+                }
+                Names::Block(_) => {
+                    "block, since exempting every copy would let a block be pasted elsewhere"
+                }
+                Names::Sentence(_) => "sentence",
             };
             return Err(refuse(format!(
                 " repeats {}; one entry names one {one}",
@@ -706,7 +730,6 @@ mod tests {
             ("max_size_bytes", "lints.max_size_bytes.value"),
             ("max_emphasis", "lints.max_emphasis"),
             ("repo_layout", "lints.repo_layout"),
-            ("density", "lints.density"),
         ] {
             let said = refused(&entry("a.md", lint, "A.", "R."));
             assert!(
@@ -723,8 +746,8 @@ mod tests {
         assert!(
             said.contains("\"banned_char\", which is no lint")
                 && said.contains(
-                    "`banned_chars`, `banned_phrases`, `verbs_no_nouns`, `not_at_all`, \
-                         `verbs_nothing`, `possessive_own` or `denial_tail`"
+                    "`banned_chars`, `banned_phrases`, `density`, `verbs_no_nouns`, \
+                         `not_at_all`, `verbs_nothing`, `possessive_own` or `denial_tail`"
                 ),
             "{said}"
         );
@@ -849,8 +872,15 @@ mod tests {
                 "{lint}: {said}"
             );
         }
-        // A lint that does not take an entry says so first.
+        // `density` takes a quote of a whole block, and no line.
         let said = refused(&line_entry("density", "A line."));
+        assert!(
+            said.contains("`density`, which does not take a `line`")
+                && said.contains("Name the block with `quote`"),
+            "{said}"
+        );
+        // A lint that does not take an entry says so first.
+        let said = refused(&line_entry("max_size_bytes", "A line."));
         assert!(said.contains("which does not take an entry"), "{said}");
     }
 
@@ -898,6 +928,7 @@ mod tests {
             serde_json::json!([
                 "banned_chars",
                 "banned_phrases",
+                "density",
                 "verbs_no_nouns",
                 "not_at_all",
                 "verbs_nothing",

@@ -33,7 +33,7 @@
 //!
 //! [`search`] finds the file, [`section`] compiles a section, [`md`], [`rust`], [`cpp`] and
 //! [`toml`] hold the sections of those names, and [`lints`] the settings of each lint. [`allow`]
-//! holds the entries that exempt one sentence from a lint. [`init`] writes a config where there is
+//! holds the entries that exempt one sentence, line or paragraph from a lint. [`init`] writes a config where there is
 //! none, and [`update`] is the one thing that edits one: [`migrate`] rewrites one of an older
 //! schema, and [`edit`] makes the edits to its text. [`paths`] walks the schema for the path of
 //! every setting.

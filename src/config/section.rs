@@ -4,7 +4,7 @@
 //! struct of its own, for the keys its reader supports, and turns into `Parts` for compiling. The
 //! `lints` of every section, and of each of its overrides, are one type, [`Lints`].
 
-use schemars::JsonSchema;
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::Deserialize;
 
 use crate::Error;
@@ -58,6 +58,27 @@ pub(super) struct OverrideFile {
     #[serde(default)]
     #[schemars(extend("since" = "0.0.3"))]
     exclude: Vec<String>,
+    /// Lints this override turns off for the files it applies to, by name, as in `["density"]`. A
+    /// lint turned off is as if no table had set it: an override that merges later and sets its
+    /// table turns it on again, with only the settings that table names, and a budget in a file's
+    /// frontmatter still holds. An override may not turn off a lint it also sets, and each lint it
+    /// names must be on in a `lints` table of the section. Only a human turns a lint off; never add
+    /// one to make a check pass, and for one sentence or paragraph propose an `allow` entry to the
+    /// human instead.
+    #[serde(default)]
+    #[schemars(schema_with = "off_schema")]
+    #[schemars(extend("since" = "next"))]
+    off: Vec<String>,
+}
+
+/// The schema of `off`: a list of the names of the lints.
+fn off_schema(_: &mut SchemaGenerator) -> Schema {
+    let names: Vec<&str> = Lint::ALL.into_iter().map(Lint::id).collect();
+    json_schema!({
+        "type": "array",
+        "items": { "type": "string", "enum": names },
+        "default": []
+    })
 }
 
 /// What a section holds once read from the file, before its globs are compiled.
@@ -135,6 +156,50 @@ impl Parts {
         Ok(())
     }
 
+    /// The lints each override turns off, one list per override, in the order written. Refuses a
+    /// name that is no lint, a lint named twice, a lint an override both turns off and sets, and a
+    /// lint that no `lints` table of the section turns on, since the `off` could not act on a file.
+    fn check_off(&self, name: &str, config_path: &str) -> Result<Vec<Vec<Lint>>, Error> {
+        let refuse = |message: String| Error::Setting {
+            path: config_path.to_string(),
+            message,
+        };
+        let mut all = Vec::with_capacity(self.overrides.len());
+        for (index, entry) in self.overrides.iter().enumerate() {
+            let place = format!("{name}.overrides[{index}]");
+            let mut lints: Vec<Lint> = Vec::with_capacity(entry.off.len());
+            for text in &entry.off {
+                let Some(lint) = Lint::ALL.into_iter().find(|lint| lint.id() == text) else {
+                    let known: Vec<&str> = Lint::ALL.into_iter().map(Lint::id).collect();
+                    return Err(refuse(format!(
+                        "{place}.off holds \"{text}\", which is no lint of deslag; it takes {}",
+                        known.join(", ")
+                    )));
+                };
+                if lints.contains(&lint) {
+                    return Err(refuse(format!("{place}.off names `{lint}` twice")));
+                }
+                if entry.lints.is_on(lint) {
+                    return Err(refuse(format!(
+                        "{place} turns `{lint}` off and sets `lints.{lint}`; an override does one \
+                         or the other"
+                    )));
+                }
+                let on_somewhere = self.lints.is_on(lint)
+                    || self.overrides.iter().any(|other| other.lints.is_on(lint));
+                if !on_somewhere {
+                    return Err(refuse(format!(
+                        "{place}.off turns `{lint}` off, but no `lints` table of [{name}] turns \
+                         it on, so it does not turn a lint off for any file"
+                    )));
+                }
+                lints.push(lint);
+            }
+            all.push(lints);
+        }
+        Ok(all)
+    }
+
     /// Every `lints` table of the section named `section`, with its place in the config: the
     /// section's, then each override's.
     pub(super) fn lints_tables(
@@ -162,6 +227,9 @@ pub struct Override {
     pub globs: Globs,
     /// The settings it lays over the section's.
     pub lints: Lints,
+    /// The lints it turns off, in the order written, after its `lints` are laid over: each is
+    /// unset, as if no table had set it.
+    pub off: Vec<Lint>,
 }
 
 /// A section of the config, compiled. Two are equal when they select and set the same: the
@@ -189,6 +257,7 @@ impl Section {
     ) -> Result<Section, Error> {
         parts.check_globs(name, config_path)?;
         parts.check_needs(name, config_path)?;
+        let off = parts.check_off(name, config_path)?;
         let compile = |texts: &[String]| {
             glob::compile_all(texts).map_err(|(pattern, source)| Error::Glob {
                 path: config_path.to_string(),
@@ -220,11 +289,13 @@ impl Section {
         let overrides = parts
             .overrides
             .into_iter()
-            .map(|entry| {
+            .zip(off)
+            .map(|(entry, off)| {
                 check(&entry.lints)?;
                 Ok(Override {
                     globs: Globs::new(compile(&entry.globs)?, compile(&entry.exclude)?),
                     lints: entry.lints,
+                    off,
                 })
             })
             .collect::<Result<Vec<_>, Error>>()?;
@@ -320,7 +391,7 @@ impl Section {
         let own = std::iter::once(self.lints.clone());
         let laid = self.overrides.iter().map(|entry| {
             let mut lints = self.lints.clone();
-            lints.merge(&entry.lints);
+            entry.lay_over(&mut lints);
             lints
         });
         own.chain(laid).collect()
@@ -331,9 +402,34 @@ impl Section {
     pub fn lints_for(&self, rel_path: &str) -> Lints {
         let mut lints = self.lints.clone();
         for (_, entry) in self.overrides_for(rel_path) {
-            lints.merge(&entry.lints);
+            entry.lay_over(&mut lints);
         }
         lints
+    }
+
+    /// The lints that an override turned off for `rel_path` and that no later override turned on
+    /// again, each with the index in the config of the override that turned it off. For a caller
+    /// that says why a lint is off.
+    pub fn turned_off_by(&self, rel_path: &str) -> Vec<(Lint, usize)> {
+        let mut off: Vec<(Lint, usize)> = Vec::new();
+        for (index, entry) in self.overrides_for(rel_path) {
+            off.retain(|(lint, _)| !entry.lints.is_on(*lint));
+            for lint in &entry.off {
+                off.retain(|(held, _)| held != lint);
+                off.push((*lint, index));
+            }
+        }
+        off
+    }
+}
+
+impl Override {
+    /// Lays the override over `lints`: its settings merge, then each lint it turns off is unset.
+    fn lay_over(&self, lints: &mut Lints) {
+        lints.merge(&self.lints);
+        for lint in &self.off {
+            lints.turn_off(*lint);
+        }
     }
 }
 
@@ -375,6 +471,7 @@ mod tests {
                     globs: vec!["a.md".to_string()],
                     lints: Lints::default(),
                     exclude: Vec::new(),
+                    off: Vec::new(),
                 })
                 .collect(),
             allow: Vec::new(),
@@ -655,10 +752,83 @@ mod tests {
         assert!(said.contains("missing field `globs`"), "{said}");
     }
 
-    /// The schema's default for each `exclude` is an empty list.
+    /// An override turns a lint off for its files, and a later, more specific one that sets the
+    /// lint's table turns it on with only what that table sets.
+    #[test]
+    fn an_override_turns_a_lint_off_and_a_later_one_turns_it_on_afresh() {
+        let config = load_toml(
+            "[md.lints.max_size_bytes]\nvalue = 10\n\
+             [[md.overrides]]\nglobs = [\"/d/**\"]\noff = [\"max_size_bytes\"]\n\
+             [[md.overrides]]\nglobs = [\"/d/x.md\"]\nlints.max_size_bytes.message = \"m\"\n",
+        );
+        let md = config.md();
+        assert_eq!(budget(&config, "a.md"), Some(10));
+        assert!(md.lints_for("d/y.md").max_size_bytes.is_none());
+        let on = md.lints_for("d/x.md").max_size_bytes.expect("on again");
+        assert_eq!(on.value, None);
+        assert_eq!(on.message.as_deref(), Some("m"));
+        assert_eq!(md.turned_off_by("d/y.md"), [(Lint::MaxSizeBytes, 0)]);
+        assert_eq!(md.turned_off_by("d/x.md"), []);
+        assert_eq!(md.turned_off_by("a.md"), []);
+        // A caller without a file asks about every table a file can get.
+        assert!(
+            md.possible_lints()
+                .iter()
+                .any(|lints| lints.max_size_bytes.is_none())
+        );
+    }
+
+    /// An `off` that names a word that is not a lint, names one twice, also sets it, or can never
+    /// act is refused.
+    #[test]
+    fn off_is_refused_when_unknown_repeated_set_or_never_on() {
+        let on = "[md.lints.density]\nmax_paragraph_chars = 500\n";
+        let rows = [
+            (
+                format!(
+                    "{on}[[md.overrides]]\nglobs = [\"a.md\"]\n[[md.overrides]]\nglobs = [\"b.md\"]\noff = [\"list_growth\"]\n"
+                ),
+                "md.overrides[1].off holds \"list_growth\", which is no lint of deslag; it takes \
+                 max_size_bytes, max_emphasis",
+            ),
+            (
+                format!(
+                    "{on}[[md.overrides]]\nglobs = [\"a.md\"]\noff = [\"density\", \"density\"]\n"
+                ),
+                "md.overrides[0].off names `density` twice",
+            ),
+            (
+                format!(
+                    "{on}[[md.overrides]]\nglobs = [\"a.md\"]\noff = [\"density\"]\nlints.density.max_paragraph_chars = 9\n"
+                ),
+                "md.overrides[0] turns `density` off and sets `lints.density`; an override does \
+                 one or the other",
+            ),
+            (
+                format!("{on}[[md.overrides]]\nglobs = [\"a.md\"]\noff = [\"max_emphasis\"]\n"),
+                "md.overrides[0].off turns `max_emphasis` off, but no `lints` table of [md] turns \
+                 it on, so it does not turn a lint off for any file",
+            ),
+        ];
+        for (text, message) in rows {
+            let said = refused("deslag.toml", &format!("schema_version = 2\n{text}"));
+            assert!(said.contains(message), "{said}");
+        }
+        // A table that only an override turns on is enough.
+        load_toml(
+            "[[md.overrides]]\nglobs = [\"a.md\"]\nlints.density.max_paragraph_chars = 9\n\
+             [[md.overrides]]\nglobs = [\"b.md\"]\noff = [\"density\"]\n",
+        );
+    }
+
+    /// The schema's default for each `exclude` is an empty list, and for an override's `off`.
     #[test]
     fn the_schema_defaults_every_exclude_to_the_empty_list() {
         let schema = crate::config::schema();
+        assert_eq!(
+            schema.pointer("/definitions/OverrideFile/properties/off/default"),
+            Some(&serde_json::json!([]))
+        );
         for definition in ["MdFile", "RustFile", "CppFile", "TomlFile", "OverrideFile"] {
             let default = schema.pointer(&format!(
                 "/definitions/{definition}/properties/exclude/default"

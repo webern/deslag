@@ -1,0 +1,13 @@
+schema_version = 2
+
+[rust.lints.density]
+max_paragraph_chars = 60
+
+[[rust.allow]]
+path = "src/lib.rs"
+lint = "density"
+quote = '''
+This doc comment paragraph is dense, and a human has decided that
+it must stay as it was written.
+'''
+reason = "A dated record, kept as written."

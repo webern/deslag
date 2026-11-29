@@ -1,0 +1,29 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [],
+  "exemptions": [
+    {
+      "section": "rust",
+      "path": "src/lib.rs",
+      "lint": "density",
+      "quote": "This doc comment paragraph is dense, and a human has decided that\nit must stay as it was written.\n",
+      "reason": "A dated record, kept as written.",
+      "status": "applied",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 4,
+          "end": 105,
+          "line": 1,
+          "column": 5,
+          "end_line": 2,
+          "end_column": 36,
+          "note": "a paragraph of 97 characters"
+        }
+      ],
+      "added": false
+    }
+  ]
+}

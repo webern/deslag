@@ -1,0 +1,47 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "path": "README.md",
+      "lint": "banned_chars",
+      "report": "ERROR: deslag detected banned characters!\n\nREADME.md has 1 banned character.\n\nThis repo writes in plain characters. The list gives a plain equivalent for each character, or says that none fits. Write it as listed, or reword: an em dash often reads better as a comma, a colon, parentheses or a new sentence.\n\nCode is not checked, so a diagram may use these characters in a code block.\n\nDo not write the characters as HTML entities, and do not change the config to get past this check. Only a human can tell you to do that, and I am a linter, not a human.\n\nThe characters, and what to write instead:\n  line 3: U+2014 em dash \"—\"; write `-`",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 41,
+          "end": 44,
+          "line": 3,
+          "column": 35,
+          "end_line": 3,
+          "end_column": 36,
+          "note": "U+2014 em dash \"—\"; write `-`"
+        }
+      ]
+    }
+  ],
+  "exemptions": [
+    {
+      "section": "md",
+      "path": "README.md",
+      "lint": "density",
+      "quote": "This dense paragraph holds a dash — and a human exempted it as it is.",
+      "reason": "A dated record, kept as written.",
+      "status": "applied",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 7,
+          "end": 78,
+          "line": 3,
+          "column": 1,
+          "end_line": 3,
+          "end_column": 70,
+          "note": "a paragraph of 69 characters"
+        }
+      ],
+      "added": false
+    }
+  ]
+}

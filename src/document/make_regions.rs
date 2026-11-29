@@ -10,7 +10,8 @@
 //!    A recipe line, which make hands to the shell, is not read, and neither is the body of a
 //!    `define`, which make keeps as the value of its variable. A `#` inside `$(...)` or `${...}`,
 //!    a `$#`, and a `#` after an odd number of backslashes are text. A recipe line is a line that
-//!    starts with a tab after a rule: the rest of a line after a rule's `;` is recipe too.
+//!    starts with a tab after a rule: the rest of a line after a rule's `;` is recipe too. A
+//!    target-specific variable, such as `a: X = 1`, is an assignment and no rule.
 //!    `.RECIPEPREFIX` is not supported; a recipe is taken to start with a tab.
 //! 2. Whole-line comments at one column, on consecutive lines, are one run, and a run is one
 //!    region. A comment is whole-line when it is the first thing of its logical line, so a `#` on
@@ -267,7 +268,9 @@ fn scan(bytes: &[u8], start: usize, end: usize, syntax: bool) -> (Kind, Option<u
                 continue;
             }
             b'#' if !escaped(bytes, start, i) => return (kind, Some(i)),
-            b'=' if syntax && undecided => kind = Kind::Assignment,
+            // An `=` after a rule's `:` and before its `;` makes the line a target-specific
+            // variable: its value runs to the comment, a `;` in it is text, and no recipe follows.
+            b'=' if syntax && kind != Kind::Assignment => kind = Kind::Assignment,
             b':' if syntax && undecided => {
                 let rest = &bytes[i + 1..end];
                 kind = if rest.starts_with(b"=")
@@ -463,6 +466,10 @@ mod tests {
         assert_eq!(raw("X ::= y # a\n\t# b\n"), ["# a", "# b"]);
         assert_eq!(raw("a:: b # a\n\t# r\n"), ["# a"]);
         assert_eq!(raw("$(foo): bar # a\n\t# r\n"), ["# a"]);
+        // A target-specific variable is an assignment: a `;` in its value is text, and the line
+        // after it is a make line.
+        assert_eq!(raw("a: X = 1 ; y # a\n\t# b\n"), ["# a", "# b"]);
+        assert_eq!(raw("all:\n\t# r\nall: X := a:b\n\t# a\n"), ["# a"]);
         // On a rule line, the first of `;` and `#` decides.
         assert_eq!(raw("all: ; echo x # a\n"), Vec::<&str>::new());
         assert_eq!(raw("all: # a ; echo\n"), ["# a ; echo"]);

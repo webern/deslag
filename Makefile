@@ -456,7 +456,7 @@ test-scanners: preflight fetch-crates
 # machine that made a batch are scanned for only where it is made, by `silver build` and `silver build
 # --check-part`.) `silver standing` holds the live ones to the two rules that never lapse, no
 # repository that is reserved now and no fixture that is excluded now, and says how to clear a failure.
-# Both pass when the image does not have a silver/. test-blobs runs it, after the fetch.
+# Both pass when the image does not have a silver/ directory. test-blobs runs it, after the fetch.
 test-silver: preflight fetch-blobs
 	cargo run $(CARGO_FLAGS) --quiet -p deslag-exam --bin deslag-gold -- silver check
 	cargo run $(CARGO_FLAGS) --quiet -p deslag-exam --bin deslag-gold -- silver standing
@@ -823,8 +823,9 @@ generate-silver-assemble: build-label fetch-blobs
 
 # The silver set, drawn once and dealt into SILVER_PARTS parts, $(SILVER_DIR)/part-01 and on, each a draw of its
 # own with the same mix to within a sentence. The sentences of an earlier draw are left out with
-# SILVER_DRAW_FLAGS="--per-file 3 --per-repo 12 --exclude-draws FILE". Reads the big tier and does not call a model.
-# Until the batch is published, rank and queue leave the parts' repositories out of an owner's queue.
+# SILVER_DRAW_FLAGS="--per-file 3 --per-repo 12 --exclude-draws FILE". Reads the big tier and does not
+# call a model. Until the batch is published, rank and queue leave the parts' repositories out of an
+# owner's queue.
 generate-silver-draw: build-label fetch-blobs
 	$(GOLD_BIN) draw --dir $(SILVER_DIR) --prefix $(SILVER_PREFIX) --parts $(SILVER_PARTS) --mix $(SILVER_MIX) $(SILVER_DRAW_FLAGS)
 
@@ -832,8 +833,8 @@ generate-silver-draw: build-label fetch-blobs
 # $(LABEL)/voters.json tag it at once, each in a process of its own (they lock the sample directory and the
 # ledger, which a test shows), then spaCy tags it and is recorded as a run. Needs OPENROUTER_API_KEY; MAX_USD
 # caps the ledger over every checkout; LABEL_FLAGS reach label.py tag, so LABEL_FLAGS="--limit 1" is a smoke
-# run, which never writes the lock of the parts, and --dry-run does not send a request; with either, spaCy does not
-# run. A voter that fails is named, and spaCy does not run. Then the person
+# run, which never writes the lock of the parts, and --dry-run does not send a request; with either,
+# spaCy does not run. A voter that fails is named, and spaCy does not run. Then the person
 # running the labelling drives `label.py status --dir $(SILVER_DIR)/part-NN`, the judge step and handoff-run
 # for Opus, and `deslag-gold silver build --check-part`.
 generate-silver-part: build-label fetch-spacy

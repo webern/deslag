@@ -1,5 +1,5 @@
-//! The `[make]` section: which files are Makefiles, which of their comments are read, and which lint
-//! settings apply to each of them.
+//! The `[make]` section: which files are Makefiles, which of their comments are read, and which
+//! lint settings apply to each of them.
 
 use schemars::JsonSchema;
 use serde::Deserialize;

@@ -1,5 +1,5 @@
-//! The code sections `[rust]`, `[toml]`, `[make]` and `[cpp]`: the files each selects, the comments it reads
-//! and what the config refuses at load. `ROWS` lists the sections, each rule is one test over it,
+//! The code sections `[rust]`, `[toml]`, `[make]` and `[cpp]`: the files each selects, the comments
+//! it reads and what the config refuses at load. `ROWS` lists the sections, each rule is one test over it,
 //! and a rule only one language has is its own test. A test over `ROWS` passes when a row is
 //! missing, so `the_table_has_a_row_for_each_code_section` holds it to the schema, and every
 //! expected text is written out in its row. What the lints find in a comment is in `tests/cases`.
@@ -555,18 +555,20 @@ fn a_file_that_two_sections_select_is_an_error_that_names_both() {
 
 #[test]
 fn the_code_sections_never_select_one_file() {
-    let config = ["rust", "cpp", "toml"].map(chars).concat();
+    let config = ["rust", "cpp", "toml", "make"].map(chars).concat();
     let repo = repo(row("toml"), &config);
     for path in ["src/lib.rs", "src/lib.c"] {
         repo.write(path, "// A \u{2014} dash.\n");
     }
+    repo.write("Makefile", "# A \u{2014} dash.\n");
     let output = repo.check();
     let said = stderr(&output);
     assert_eq!(code(&output), 1, "{said}");
     assert!(
         said.contains("Cargo.toml has 2 banned characters")
             && said.contains("src/lib.rs has 1 banned character")
-            && said.contains("src/lib.c has 1 banned character"),
+            && said.contains("src/lib.c has 1 banned character")
+            && said.contains("Makefile has 1 banned character"),
         "{said}"
     );
 }

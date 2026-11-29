@@ -60,9 +60,9 @@ jobs:
           tool: typos
 
       # .crates is the crates of Cargo.lock and of scripts/crates/c/Cargo.lock vendored, with the
-      # stamps that say so, so a hit means fetch-crates touches nothing. Keyed on both locks, with no
-      # restore keys: another lock's crates are fetched again anyway. A further corpus lock,
-      # vendored under .crates by another fetch-crates call, must join the key.
+      # stamps that say so, so a hit means fetch-crates does not touch anything. Keyed on both
+      # locks, with no restore keys: another lock's crates are fetched again anyway. A further
+      # corpus lock, vendored under .crates by another fetch-crates call, must join the key.
       - name: Cache the vendored crates
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-26
         with:
@@ -142,9 +142,9 @@ jobs:
         with:
           tool: typos
 
-      # .blobs is the pinned image unpacked, with the stamp that says so, so a hit means
-      # fetch-blobs touches nothing. Keyed on the lock, with no restore keys: another image is
-      # of no use.
+      # .blobs is the pinned image unpacked, with the stamp that says so, so a hit means fetch-blobs
+      # does not touch anything. Keyed on the lock, with no restore keys: another image is of no
+      # use.
       - name: Cache the corpus's big tier
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-26
         with:
@@ -157,9 +157,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: make CARGO_FLAGS=--locked test-silver test-tier
 
-  # The rust-version in Cargo.toml is the oldest Rust deslag builds on; cargo install deslag fails on
-  # anything older with an error that names no version. make check-msrv installs that release, and checks
-  # the workspace on it. Linux only, and not a required check: main has no branch protection.
+  # The rust-version in Cargo.toml is the oldest Rust deslag builds on; cargo install deslag fails
+  # on anything older with an error that does not name a version. make check-msrv installs that
+  # release, and checks the workspace on it. Linux only, and not a required check: main does not
+  # have branch protection.
   msrv:
     runs-on: ubuntu-latest
     timeout-minutes: 20

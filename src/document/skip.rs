@@ -46,6 +46,8 @@ struct SkipFile {
     toml: Table,
     #[serde(default)]
     make: Table,
+    #[serde(default)]
+    yaml: Table,
 }
 
 #[derive(Debug, Deserialize)]
@@ -95,6 +97,9 @@ impl SkipFile {
             &file.make.lines,
             &file.make.separators,
             &file.make.directives,
+            &file.yaml.lines,
+            &file.yaml.separators,
+            &file.yaml.directives,
         ];
         if lists.iter().any(|list| list.iter().any(String::is_empty)) {
             return Err("an entry is empty".to_string());
@@ -108,7 +113,8 @@ impl SkipFile {
             .iter()
             .chain(&file.cpp.directives)
             .chain(&file.toml.directives)
-            .chain(&file.make.directives);
+            .chain(&file.make.directives)
+            .chain(&file.yaml.directives);
         if let Some(label) = directives
             .into_iter()
             .find(|name| LABELS.contains(&name.as_str()))
@@ -158,6 +164,7 @@ impl List {
             Language::Cpp => &file.cpp,
             Language::Toml => &file.toml,
             Language::Make => &file.make,
+            Language::Yaml => &file.yaml,
         };
         List {
             file,
@@ -312,6 +319,7 @@ mod tests {
         assert!(!file.licence.holds.is_empty() && !file.markers.holds.is_empty());
         assert!(!file.cpp.directives.is_empty() && file.rust.directives.is_empty());
         assert!(file.toml.directives.is_empty());
+        assert!(file.yaml.directives.is_empty());
     }
 
     #[test]
@@ -519,6 +527,7 @@ mod tests {
             cpp: Table::default(),
             toml: Table::default(),
             make: Table::default(),
+            yaml: Table::default(),
         });
         List {
             file,

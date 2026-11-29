@@ -1,0 +1,14 @@
+ERROR: deslag detected banned phrases!
+
+.github/workflows/ci.yml has 3 banned phrases.
+
+This repo keeps these phrases out of its writing. Do what the advice with each one says, or reword the sentence; it often reads better with the phrase simply gone.
+
+Do not hide a phrase in code or markup, and do not change the config to get past this check. Only a human can tell you to do that, and I am a linter, not a human.
+
+The phrases, and what to do about each:
+  line 1: "delve"; say what you looked at
+  line 6: "delve"; say what you looked at
+  line 13: "delve"; say what you looked at
+
+deslag: 1 of 1 files with banned phrases.

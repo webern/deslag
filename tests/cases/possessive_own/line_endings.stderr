@@ -47,6 +47,18 @@ The places:
 
 ERROR: deslag detected possessives padded with "own"!
 
+cr.yml has 2 possessives padded with "own".
+
+Delete "own": the possessive already says whose. Write "the crate's version", not "the crate's own version". Where the contrast is the point, name what it contrasts with instead, such as "deslag's config, not the user's".
+
+Do not change the config to get past this check. Only a human can tell you to do that, and I am a linter, not a human.
+
+The places:
+  line 1: "file's own words"
+  line 5: "crate's own data"
+
+ERROR: deslag detected possessives padded with "own"!
+
 crlf.cpp has 2 possessives padded with "own".
 
 Delete "own": the possessive already says whose. Write "the crate's version", not "the crate's own version". Where the contrast is the point, name what it contrasts with instead, such as "deslag's config, not the user's".
@@ -72,6 +84,18 @@ The places:
 ERROR: deslag detected possessives padded with "own"!
 
 crlf.toml has 2 possessives padded with "own".
+
+Delete "own": the possessive already says whose. Write "the crate's version", not "the crate's own version". Where the contrast is the point, name what it contrasts with instead, such as "deslag's config, not the user's".
+
+Do not change the config to get past this check. Only a human can tell you to do that, and I am a linter, not a human.
+
+The places:
+  line 1: "file's own words"
+  line 5: "crate's own data"
+
+ERROR: deslag detected possessives padded with "own"!
+
+crlf.yml has 2 possessives padded with "own".
 
 Delete "own": the possessive already says whose. Write "the crate's version", not "the crate's own version". Where the contrast is the point, name what it contrasts with instead, such as "deslag's config, not the user's".
 
@@ -119,6 +143,18 @@ The places:
 
 ERROR: deslag detected possessives padded with "own"!
 
+lf.yml has 2 possessives padded with "own".
+
+Delete "own": the possessive already says whose. Write "the crate's version", not "the crate's own version". Where the contrast is the point, name what it contrasts with instead, such as "deslag's config, not the user's".
+
+Do not change the config to get past this check. Only a human can tell you to do that, and I am a linter, not a human.
+
+The places:
+  line 1: "file's own words"
+  line 5: "crate's own data"
+
+ERROR: deslag detected possessives padded with "own"!
+
 mixed.cpp has 2 possessives padded with "own".
 
 Delete "own": the possessive already says whose. Write "the crate's version", not "the crate's own version". Where the contrast is the point, name what it contrasts with instead, such as "deslag's config, not the user's".
@@ -141,4 +177,4 @@ The places:
   line 1: "file's own words"
   line 6: "crate's own data"
 
-deslag: 12 of 13 files with possessives padded with "own".
+deslag: 15 of 16 files with possessives padded with "own".

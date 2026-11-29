@@ -43,6 +43,8 @@ unicode-segmentation = "1.13.3"
 [dev-dependencies]
 deslag-corpus = { path = "tools/corpus" }
 deslag-release = { path = "tools/release" }
+# Only the vendored-YAML test uses it, as an oracle for `document::yaml`; serde-saphyr brings it in.
+granit-parser = "1.3.0"
 tempfile = "3.27.0"
 
 [lints]

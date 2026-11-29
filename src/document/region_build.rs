@@ -44,6 +44,72 @@ pub(super) fn whole_line(source: &str, at: usize) -> bool {
         .all(|b| matches!(b, b' ' | b'\t'))
 }
 
+/// The regions of `#` comments: `comments` are the byte ranges of each one in `source`, from the
+/// `#` to the end of its line, in order. Runs are grouped as `toml_regions` documents: whole-line
+/// comments at one column on consecutive lines, with only whitespace between, are one region, and
+/// a comment after a value is a region of its own.
+pub(super) fn hash_comment_regions(
+    source: &str,
+    comments: &[Range<usize>],
+    skip: List,
+) -> Vec<Region> {
+    let mut regions = Vec::new();
+    let mut at = 0;
+    while at < comments.len() {
+        let lines = run(source, &comments[at..]);
+        at += lines.len();
+        regions.extend(line_region(
+            source,
+            Surface::Comment,
+            1,
+            &rows(source, lines),
+            skip,
+        ));
+    }
+    regions
+}
+
+/// The comments at the start of `comments` that are one run: the first one, and each whole-line
+/// comment after it that starts on the next line at the first one's column. A comment that follows
+/// code is a run of its own.
+fn run<'a>(source: &str, comments: &'a [Range<usize>]) -> &'a [Range<usize>] {
+    let column = |comment: &Range<usize>| comment.start - line_start(source, comment.start);
+    let mut len = 1;
+    if whole_line(source, comments[0].start) {
+        while let Some(next) = comments.get(len) {
+            let between = &source[comments[len - 1].end..next.start];
+            let next_line = between.matches('\n').count() == 1
+                && between
+                    .bytes()
+                    .all(|b| matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
+            if !(next_line && column(next) == column(&comments[0])) {
+                break;
+            }
+            len += 1;
+        }
+    }
+    &comments[..len]
+}
+
+/// The rows of the lines of a run, each starting with a `#`.
+fn rows(source: &str, lines: &[Range<usize>]) -> Vec<Row> {
+    lines
+        .iter()
+        .enumerate()
+        .map(|(at, line)| Row {
+            lead: if at == 0 {
+                line.start
+            } else {
+                line_start(source, line.start)
+            },
+            rest: line.start + 1..line.end,
+            ending: lines.get(at + 1).map_or(line.end..line.end, |next| {
+                line.end..line_start(source, next.start)
+            }),
+        })
+        .collect()
+}
+
 /// One line of a comment, before the text is cut from it.
 pub(super) struct Row {
     /// Where the line starts, or the comment does on its first line.

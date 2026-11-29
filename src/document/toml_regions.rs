@@ -2,8 +2,8 @@
 //!
 //! The lexer of `toml_parser` finds the `#` comments. It never fails: a file that is not valid
 //! TOML lexes into tokens all the same, so its comments are read. A `#` inside a string is part of
-//! the string and no comment. This module groups the comments as [`rust_regions`] does, and
-//! `region_build` trims them:
+//! the string and no comment. `region_build::hash_comment_regions` groups the comments as
+//! [`rust_regions`] does, and trims them:
 //!
 //! 1. Whole-line comments at one column, on consecutive lines, are one run, and a run is one
 //!    region. A blank line, or any token between two lines, parts them. A comment that follows a
@@ -25,7 +25,7 @@ use toml_parser::Source;
 use toml_parser::lexer::TokenKind;
 
 use super::region::{Region, Surface};
-use super::region_build::{Row, line_region, line_start, whole_line};
+use super::region_build::hash_comment_regions;
 use super::skip::List;
 use super::{Document, Language, Stack};
 
@@ -53,61 +53,7 @@ pub(super) fn regions(
         .filter(|token| token.kind() == TokenKind::Comment)
         .map(|token| token.span().start()..token.span().end())
         .collect();
-    let mut regions = Vec::new();
-    let mut at = 0;
-    while at < comments.len() {
-        let lines = run(source, &comments[at..]);
-        at += lines.len();
-        regions.extend(line_region(
-            source,
-            Surface::Comment,
-            1,
-            &rows(source, lines),
-            skip(Surface::Comment),
-        ));
-    }
-    regions
-}
-
-/// The comments at the start of `comments` that are one run: the first one, and each whole-line
-/// comment after it that starts on the next line at the first one's column. A comment that follows
-/// code is a run of its own.
-fn run<'a>(source: &str, comments: &'a [Range<usize>]) -> &'a [Range<usize>] {
-    let column = |comment: &Range<usize>| comment.start - line_start(source, comment.start);
-    let mut len = 1;
-    if whole_line(source, comments[0].start) {
-        while let Some(next) = comments.get(len) {
-            let between = &source[comments[len - 1].end..next.start];
-            let next_line = between.matches('\n').count() == 1
-                && between
-                    .bytes()
-                    .all(|b| matches!(b, b' ' | b'\t' | b'\r' | b'\n'));
-            if !(next_line && column(next) == column(&comments[0])) {
-                break;
-            }
-            len += 1;
-        }
-    }
-    &comments[..len]
-}
-
-/// The rows of the lines of a run, each starting with a `#`.
-fn rows(source: &str, lines: &[Range<usize>]) -> Vec<Row> {
-    lines
-        .iter()
-        .enumerate()
-        .map(|(at, line)| Row {
-            lead: if at == 0 {
-                line.start
-            } else {
-                line_start(source, line.start)
-            },
-            rest: line.start + 1..line.end,
-            ending: lines.get(at + 1).map_or(line.end..line.end, |next| {
-                line.end..line_start(source, next.start)
-            }),
-        })
-        .collect()
+    hash_comment_regions(source, &comments, skip(Surface::Comment))
 }
 
 #[cfg(test)]
@@ -117,6 +63,7 @@ mod tests {
     use super::*;
     use crate::document::Reader;
     use crate::document::map::SegmentKind;
+    use crate::document::region_build::whole_line;
 
     const COMMENT: [Surface; 1] = [Surface::Comment];
 

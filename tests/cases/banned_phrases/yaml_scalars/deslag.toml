@@ -1,0 +1,4 @@
+schema_version = 2
+
+[yaml.lints.banned_phrases.ban]
+delve = "say what you looked at"

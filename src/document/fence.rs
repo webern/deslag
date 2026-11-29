@@ -22,7 +22,7 @@ use super::region_build::line_start;
 use super::skip::List;
 use super::{
     Block, BlockKind, Body, Document, Fences, Language, Piece, Reader, Stack, Surface, cpp_regions,
-    make_regions, markdown, rust_regions, toml_regions,
+    make_regions, markdown, rust_regions, toml_regions, yaml_regions,
 };
 
 /// Reads `source` as Markdown, and the comments of the fences `fences` asks for.
@@ -70,6 +70,8 @@ impl Language {
             // The extensions that the section for C and C++ reads, and the names of the languages.
             "c" | "cpp" | "c++" | "cc" | "cxx" | "h" | "hh" | "hpp" | "hxx" => Some(Language::Cpp),
             "toml" => Some(Language::Toml),
+            // Only a `Fences` that lists YAML reads one: the default of `[md]` does not.
+            "yaml" | "yml" => Some(Language::Yaml),
             _ => None,
         }
     }
@@ -106,6 +108,13 @@ impl Language {
                 };
                 let lists = |surface| List::new(Language::Make, reader.markup(surface));
                 make_regions::regions(text, surfaces, lists)
+            }
+            Language::Yaml => {
+                let reader = Reader::Yaml {
+                    surfaces: surfaces_of,
+                };
+                let lists = |surface| List::new(Language::Yaml, reader.markup(surface));
+                yaml_regions::regions(text, surfaces, lists)
             }
         }
     }
@@ -305,7 +314,7 @@ mod tests {
 
     #[test]
     fn the_info_string_names_a_language_by_its_first_word() {
-        use Language::{Cpp, Rust, Toml};
+        use Language::{Cpp, Rust, Toml, Yaml};
         for (info, language) in [
             ("rust", Some(Rust)),
             ("Rust", Some(Rust)),
@@ -340,6 +349,10 @@ mod tests {
             ("toml,ignore", Some(Toml)),
             ("{.toml}", Some(Toml)),
             ("tomlx", None),
+            ("yaml", Some(Yaml)),
+            ("yml", Some(Yaml)),
+            ("YAML", Some(Yaml)),
+            ("yamlx", None),
             ("python", None),
         ] {
             assert_eq!(Language::named(info), language, "{info:?}");
@@ -429,7 +442,8 @@ mod tests {
             .read(source);
             for (block, _) in code.walk() {
                 if let BlockKind::Code { info: Some(info) } = &block.kind
-                    && Language::named(info).is_some()
+                    && Language::named(info)
+                        .is_some_and(|language| Fences::all().languages.contains(&language))
                 {
                     match Fence::new(source, block) {
                         Some(_) => self.fences += 1,

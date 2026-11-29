@@ -1033,6 +1033,7 @@ fn comment_files() -> Vec<(String, &'static str, &'static str)> {
             "cpp" => ("src/lib.cpp", "//"),
             "toml" => ("data/sample.toml", "#"),
             "make" => ("Makefile", "#"),
+            "yaml" => ("data/sample.yml", "#"),
             other => panic!("[{other}] is a section the phrases are not tested over"),
         };
         files.push((section.to_string(), file, marker));

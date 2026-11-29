@@ -3,6 +3,7 @@
 use super::region::Markup;
 use super::{
     Document, Surface, cpp_regions, fence, make_regions, plain, rust_regions, toml_regions,
+    yaml_regions,
 };
 
 /// Names a language whose comments are read. The region readers, the skip list and [`Fences`] use
@@ -17,6 +18,8 @@ pub enum Language {
     Toml,
     /// GNU make.
     Make,
+    /// YAML.
+    Yaml,
 }
 
 impl Language {
@@ -27,23 +30,24 @@ impl Language {
             Language::Cpp => "cpp",
             Language::Toml => "toml",
             Language::Make => "make",
+            Language::Yaml => "yaml",
         }
     }
 
-    /// Whether a fence of this language has comments of `surface`. A TOML comment is never a doc
-    /// comment.
+    /// Whether a fence of this language has comments of `surface`. A TOML or YAML comment is never
+    /// a doc comment.
     fn reads(self, surface: Surface) -> bool {
         match self {
             Language::Rust | Language::Cpp => true,
-            Language::Toml | Language::Make => surface == Surface::Comment,
+            Language::Toml | Language::Make | Language::Yaml => surface == Surface::Comment,
         }
     }
 }
 
 /// The fenced code in Markdown that is read for its comments, as a [`Reader::Rust`], a
-/// [`Reader::Cpp`] or a [`Reader::Toml`] reads a file. The default does not read a fence. The
-/// Markdown of a doc comment does not read fences, so the comments in a fence hold no fence of
-/// their own.
+/// [`Reader::Cpp`], a [`Reader::Toml`] or a [`Reader::Yaml`] reads a file. The default does not
+/// read a fence. The Markdown of a doc comment does not read fences, so the comments in a fence
+/// hold no fence of their own.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Fences {
     /// The languages read. A fence is of the language its info string names.
@@ -53,10 +57,10 @@ pub struct Fences {
 }
 
 impl Fences {
-    /// Every language whose fenced code deslag reads, and both kinds of comment in each: what
-    /// `[md]` reads when its config names no `fences`. TOML has the comment surface only, and the
+    /// Every language whose fenced code `[md]` reads by default, and both kinds of comment in each:
+    /// what it reads when its config names no `fences`. TOML has the comment surface only, and the
     /// doc comment surface does not read a fence of it. A make fence is not read: no config names
-    /// one.
+    /// one. YAML is not among them: a fence of it is read only when a `Fences` names it.
     pub fn all() -> Fences {
         Fences {
             languages: vec![Language::Rust, Language::Cpp, Language::Toml],
@@ -95,13 +99,18 @@ pub enum Reader {
         /// The kinds of comment to read. The rest of the file is not read.
         surfaces: Vec<Surface>,
     },
+    /// A YAML file: the `#` comments, as a region of prose for each run of them.
+    Yaml {
+        /// The kinds of comment to read. The rest of the file is not read.
+        surfaces: Vec<Surface>,
+    },
 }
 
 impl Reader {
     /// What reads the text of a region of `surface`, which is fixed by the reader and the surface
     /// and by nothing else. A Rust doc comment is Markdown and its other comments are plain. A C or
     /// C++ comment is plain, a doc comment too: Markdown reads a diagram in one as prose. A TOML or
-    /// Makefile comment is plain.
+    /// Makefile or YAML comment is plain.
     pub(crate) fn markup(&self, surface: Surface) -> Markup {
         match (self, surface) {
             (Reader::Markdown { .. }, _) | (Reader::Rust { .. }, Surface::DocComment) => {
@@ -109,7 +118,13 @@ impl Reader {
             }
             (Reader::Plain, _)
             | (Reader::Rust { .. }, Surface::Comment)
-            | (Reader::Cpp { .. } | Reader::Toml { .. } | Reader::Make { .. }, _) => Markup::Plain,
+            | (
+                Reader::Cpp { .. }
+                | Reader::Toml { .. }
+                | Reader::Make { .. }
+                | Reader::Yaml { .. },
+                _,
+            ) => Markup::Plain,
         }
     }
 }
@@ -149,6 +164,7 @@ impl Stack {
             Reader::Cpp { surfaces } => cpp_regions::read(self, surfaces, source),
             Reader::Toml { surfaces } => toml_regions::read(self, surfaces, source),
             Reader::Make { surfaces } => make_regions::read(self, surfaces, source),
+            Reader::Yaml { surfaces } => yaml_regions::read(self, surfaces, source),
         }
     }
 
@@ -169,7 +185,8 @@ impl Stack {
                 Reader::Rust { surfaces }
                 | Reader::Cpp { surfaces }
                 | Reader::Toml { surfaces }
-                | Reader::Make { surfaces },
+                | Reader::Make { surfaces }
+                | Reader::Yaml { surfaces },
                 _,
             ) => surfaces
                 .iter()
@@ -182,7 +199,7 @@ impl Stack {
         match need {
             Need::File => "the whole file, which only [md] reads".to_string(),
             Need::Sentences | Need::Text => match self.outer {
-                Reader::Toml { .. } | Reader::Make { .. } => {
+                Reader::Toml { .. } | Reader::Make { .. } | Reader::Yaml { .. } => {
                     "prose, which the comment surface gives".to_string()
                 }
                 _ => "prose, which the doc_comment and comment surfaces give".to_string(),
@@ -198,7 +215,8 @@ impl Stack {
             Reader::Rust { surfaces }
             | Reader::Cpp { surfaces }
             | Reader::Toml { surfaces }
-            | Reader::Make { surfaces } => match surfaces.as_slice() {
+            | Reader::Make { surfaces }
+            | Reader::Yaml { surfaces } => match surfaces.as_slice() {
                 [] => "no surface".to_string(),
                 [only] => format!("the {} surface", only.name()),
                 several => {
@@ -253,6 +271,7 @@ impl Stack {
             | Reader::Cpp { surfaces }
             | Reader::Toml { surfaces }
             | Reader::Make { surfaces }
+            | Reader::Yaml { surfaces }
                 if surfaces.is_empty() =>
             {
                 "nothing".to_string()
@@ -260,7 +279,8 @@ impl Stack {
             Reader::Rust { surfaces }
             | Reader::Cpp { surfaces }
             | Reader::Toml { surfaces }
-            | Reader::Make { surfaces } => {
+            | Reader::Make { surfaces }
+            | Reader::Yaml { surfaces } => {
                 let each: Vec<String> = surfaces
                     .iter()
                     .map(|surface| {
@@ -292,6 +312,7 @@ mod tests {
             Language::Cpp,
             Language::Toml,
             Language::Make,
+            Language::Yaml,
         ] {
             match language {
                 Language::Rust | Language::Cpp | Language::Toml => {
@@ -300,6 +321,9 @@ mod tests {
                 // `[md]` cannot name a make fence, so a default that read one would be a change of
                 // meaning for every config.
                 Language::Make => assert!(!all.languages.contains(&language)),
+                // A fence of YAML is read only when a config names it, as the default `fences`
+                // of `[md]` is what every config without one reads.
+                Language::Yaml => assert!(!all.languages.contains(&language)),
             }
         }
         for surface in [Surface::DocComment, Surface::Comment] {

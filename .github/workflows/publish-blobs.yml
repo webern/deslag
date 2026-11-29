@@ -14,8 +14,8 @@ name: publish-blobs
 # branch that must publish a batch before it reaches main has to be added to the push trigger, and
 # taken out again before it merges.
 #
-# A pull request builds the batches and publishes nothing, so a seed is shown to build, and to
-# build the same way twice, before it merges. It also measures the new batches the way a publish
+# A pull request builds the batches and does not publish anything, so a seed is shown to build, and
+# to build the same way twice, before it merges. It also measures the new batches the way a publish
 # would: the catalogue is rewritten on the tier with the batch in it and the checks run, and the
 # step summary shows the diff, so a batch that breaks a floor fails its pull request.
 
@@ -38,13 +38,13 @@ permissions:
 # Runs on one ref go one at a time. A newer push to a pull request supersedes the run in progress.
 # A push to a branch that publishes does not: a run that has begun to publish must finish, and the
 # next run starts from the branch as that run left it. Every run builds every manifest the pinned
-# image lacks, so one that waited loses nothing.
+# image lacks, so one that waited does not lose anything.
 concurrency:
   group: publish-blobs-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # Read-only. It clones other people's repositories and reads their Markdown, so it holds no
+  # Read-only. It clones other people's repositories and reads their Markdown, so it does not hold a
   # token that can write anything. A batch that cannot be harvested as its manifest pins it fails
   # here, and the job after it never starts.
   harvest:
@@ -114,8 +114,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # The one job that can write: it runs only for a push, only after harvest, and runs nothing from
-  # the batches but the files themselves.
+  # The one job that can write: it runs only for a push, only after harvest, and from the batches
+  # it uses only the files themselves.
   publish:
     needs: harvest
     if: github.event_name == 'push' && needs.harvest.outputs.new == 'true'
@@ -184,9 +184,9 @@ jobs:
       # remeasure.sh drops it and fetches the image just published back from the registry, by its
       # digest, as anyone else would. It then rewrites the catalogue and runs make test-blobs and
       # the phrases test on the result. The code that reads the image is the branch's own, with its
-      # locked dependencies; it reads the fixtures as data and has no token, in its environment or
-      # on disk. A failure here must not leave the image unpinned, so the next step commits whatever
-      # there is, and the last step fails the job.
+      # locked dependencies; it reads the fixtures as data and does not have a token, in its
+      # environment or on disk. A failure here must not leave the image unpinned, so the next step
+      # commits whatever there is, and the last step fails the job.
       - name: Measure the new image
         id: remeasure
         continue-on-error: true
@@ -197,9 +197,10 @@ jobs:
           CARGO_FLAGS: --locked
         run: scripts/blobstore/remeasure.sh run --refetch
 
-      # The push is made with the workflow token, so it starts no workflow of its own. The token is
-      # for git's fetch and push alone. If the branch moved meanwhile, the pin goes on its new tip
-      # and the image is measured again there. The paths are the files make fix-catalog writes.
+      # The push is made with the workflow token, so it does not start a workflow of its own. The
+      # token is for git's fetch and push alone. If the branch moved meanwhile, the pin goes on its
+      # new tip and the image is measured again there. The paths are the files make fix-catalog
+      # writes.
       - name: Commit the lock, the completed manifests and what was rewritten
         env:
           GH_TOKEN: ${{ github.token }}

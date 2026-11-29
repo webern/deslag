@@ -129,3 +129,33 @@ message = "{path} ends in a denial"
 
 [[make.overrides]]
 globs = ["Makefile"]
+
+[[yaml.allow]]
+path = "a.yml"
+lint = "not_at_all"
+quote = "It does not parse at all."
+reason = "A frozen config sets every setting."
+
+[[yaml.allow]]
+path = "a.yml"
+lint = "banned_chars"
+line = "# One.\u00A0Two."
+reason = "A frozen config sets every setting."
+
+[yaml.lints.banned_chars.ban]
+"\u00A0" = "use a plain space"
+
+[yaml.lints.not_at_all]
+
+[yaml.lints.verbs_nothing]
+message = "{path} hides the noun"
+
+[yaml.lints.possessive_own]
+message = "{path} pads a possessive"
+
+[yaml.lints.denial_tail]
+message = "{path} ends in a denial"
+
+[[yaml.overrides]]
+exclude = []
+globs = ["/tools/**"]

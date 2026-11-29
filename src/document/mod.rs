@@ -34,6 +34,8 @@ mod skip;
 mod stack;
 mod tokens;
 mod toml_regions;
+mod yaml;
+mod yaml_regions;
 
 use std::borrow::Cow;
 use std::ops::Range;

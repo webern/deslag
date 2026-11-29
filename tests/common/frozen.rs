@@ -66,6 +66,7 @@ pub fn repo(path: &Path, extension: &str) -> Repo {
     );
     repo.write("Cargo.toml", &format!("# {FILL_QUOTE}\n{}", space("#")));
     repo.write("Makefile", &format!("# {FILL_QUOTE}\n{}", space("#")));
+    repo.write("a.yml", &format!("# {FILL_QUOTE}\n{}", space("#")));
     repo
 }
 

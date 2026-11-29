@@ -257,6 +257,7 @@ dependencies = [
  "deslag-corpus",
  "deslag-release",
  "globset",
+ "granit-parser",
  "ignore",
  "pulldown-cmark",
  "schemars",

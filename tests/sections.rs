@@ -1,4 +1,4 @@
-//! The code sections `[rust]`, `[toml]`, `[make]` and `[cpp]`: the files each selects, the comments
+//! The code sections `[rust]`, `[toml]`, `[make]`, `[cpp]` and `[yaml]`: the files each selects, the comments
 //! it reads and what the config refuses at load. `ROWS` lists the sections, each rule is one test over it,
 //! and a rule only one language has is its own test. A test over `ROWS` passes when a row is
 //! missing, so `the_table_has_a_row_for_each_code_section` holds it to the schema, and every
@@ -69,7 +69,7 @@ struct Row {
     explained: S,
 }
 
-const ROWS: [Row; 4] = [
+const ROWS: [Row; 5] = [
     Row {
         name: "rust",
         file: "src/lib.rs",
@@ -224,6 +224,56 @@ const ROWS: [Row; 4] = [
             "# A 'plain' one.\nall:\n\t@echo \u{2018}x\u{2019}\n",
         ),
         explained: "# selected by [make]: yes\n",
+    },
+    Row {
+        name: "yaml",
+        file: ".github/workflows/ci.yml",
+        reads: ".github/workflows/ci.yml has 2 banned characters",
+        source: "# A leading \u{2014} comment.\non: push\nname: a # A trailing \u{2014} comment.\ndescription: \"a \u{2014} string\"\n",
+        doc_only: None,
+        comment_only: BOTH_LINES,
+        glob: "/.github/**/*.yml",
+        override_glob: "/.github/other/**",
+        scoped: &[
+            (".github/other/ci.yml", "# A \u{2014} dash, and we delve.\n"),
+            (".github/other/notes.txt", "# We delve.\n"),
+            ("compose.yaml", "# We delve.\n"),
+        ],
+        says: &[
+            ".github/other/ci.yml has 1 banned character",
+            ".github/other/ci.yml has 1 banned phrase",
+        ],
+        never_says: &["compose.yaml", "notes.txt", "README.md"],
+        bad_globs: &[
+            "pnpm.lock",
+            "a.yml.orig",
+            "docs/**",
+            "*",
+            "*.{yml,md}",
+            "a.yml/",
+            "*.toml",
+        ],
+        refusal: "yaml.globs holds",
+        must_end_in: "end in .yml or .yaml",
+        good_globs: &["/.github/**/*.yml", "a.yaml"],
+        surface_sets: &[&[], &["comment"]],
+        lints_place: "yaml.lints",
+        override_place: "yaml.overrides[0].lints",
+        reads_surfaces: "[yaml] reads",
+        max_size_message: "invalid setting in deslag.toml: yaml.lints.max_size_bytes is on, but it needs the whole file, which only [md] reads; [yaml] reads the comment surface",
+        density_message: "invalid setting in deslag.toml: yaml.lints.density is on, but it needs prose, which the comment surface gives; [yaml] reads no surface",
+        variants: "unknown variant `docstring`, expected `comment`",
+        both_message: ".github/workflows/ci.yml is selected by both [md] and [yaml]; narrow their globs so that one of them selects it, or exclude it from one of them\n",
+        alone: ".github/a.yml",
+        elsewhere: "elsewhere/ci.yaml",
+        md_reads: &["notes.txt", "pnpm.lock"],
+        no_section_message: "invalid setting in deslag.toml: no section reads .yml files; add a [yaml] section to the config",
+        fix: (
+            "quote.yml",
+            "# A \u{2018}plain\u{2019} one.\n",
+            "# A 'plain' one.\n",
+        ),
+        explained: "# selected by [yaml]: yes\n",
     },
     Row {
         name: "cpp",

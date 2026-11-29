@@ -846,7 +846,14 @@ mod tests {
             schema.pointer("/definitions/OverrideFile/properties/off/default"),
             Some(&serde_json::json!([]))
         );
-        for definition in ["MdFile", "RustFile", "CppFile", "TomlFile", "OverrideFile"] {
+        for definition in [
+            "MdFile",
+            "RustFile",
+            "CppFile",
+            "TomlFile",
+            "YamlFile",
+            "OverrideFile",
+        ] {
             let default = schema.pointer(&format!(
                 "/definitions/{definition}/properties/exclude/default"
             ));

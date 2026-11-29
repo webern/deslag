@@ -1,0 +1,14 @@
+# We delve into the build, in a whole-line comment.
+name: ci
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest # We delve here, after a value.
+    steps:
+      - name: "We delve in a quoted string"
+        run: |
+          # We delve in a script comment.
+          echo "delve"
+      - name: a#delve
+        run: >- # We delve in the header comment.
+          echo delve

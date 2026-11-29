@@ -500,7 +500,7 @@ mod tests {
 
     #[test]
     fn an_entry_is_read_in_every_section_that_takes_a_lint() {
-        for section in ["md", "rust", "cpp", "toml"] {
+        for section in ["md", "rust", "cpp", "toml", "yaml"] {
             let text = entry("a/b.x", "banned_chars", "One. Two.", "A record.")
                 .replace("md.allow", &format!("{section}.allow"));
             let config = load(&text).expect("a config");

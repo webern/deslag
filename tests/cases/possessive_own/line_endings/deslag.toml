@@ -5,3 +5,5 @@ schema_version = 2
 [cpp.lints.possessive_own]
 
 [toml.lints.possessive_own]
+
+[yaml.lints.possessive_own]

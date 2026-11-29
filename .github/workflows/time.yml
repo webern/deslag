@@ -60,7 +60,8 @@ jobs:
           tool: typos
 
       # .blobs is the pinned image unpacked, with the stamp that says so, so a hit means fetch-blobs
-      # touches nothing. Keyed on the lock, with no restore keys: another image is of no use.
+      # does not touch anything. Keyed on the lock, with no restore keys: another image is of no
+      # use.
       - name: Cache the corpus's big tier
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0, 2026-06-26
         with:

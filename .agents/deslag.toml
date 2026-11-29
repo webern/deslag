@@ -288,3 +288,50 @@ load-bearing = "say what depends on it"
 [make.lints.verbs_nothing]
 
 [make.lints.possessive_own]
+
+# The comments of deslag's YAML: the GitHub workflows and dependabot's config. They are held to the
+# same characters and phrases as the Rust comments.
+[yaml]
+globs = ["**/*.yml", "**/*.yaml"]
+
+# Every YAML file is checked unless it is excluded here, with a reason.
+exclude = [
+  # Lint fixtures, whose findings are the point and whose output the .stderr files pin.
+  "/tests/cases/**",
+  # Frozen configs, never edited: tests/configs/hashes pins their bytes.
+  "/tests/configs/**",
+]
+
+[yaml.lints.banned_chars.groups]
+emoji = true
+dashes = true
+arrows = true
+ellipsis = true
+bullets = true
+math = true
+checks = true
+section = true
+box_drawing = true
+spaces = true
+invisible = true
+bidi = true
+quotes = true
+
+[yaml.lints.banned_phrases]
+
+[yaml.lints.banned_phrases.ban]
+byte-identical = 'say "identical", or name the check that shows it'
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+load-bearing = "say what depends on it"
+"never silently" = "say what it does instead, such as the error it reports"
+"not silently" = "say what it does instead, such as the error it reports"
+
+[yaml.lints.verbs_no_nouns]
+
+[yaml.lints.not_at_all]
+
+[yaml.lints.verbs_nothing]
+
+[yaml.lints.possessive_own]

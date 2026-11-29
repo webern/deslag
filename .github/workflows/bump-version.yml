@@ -1,10 +1,10 @@
 name: bump-version
 
 # Run by hand from main with the exact version to release. It makes the release change with
-# `deslag-release prep`, moves the stamp of the repo's own config with `deslag update`, checks it,
-# and pushes it as the branch release/vX.Y.Z. The person or agent running it then opens the pull
-# request with `gh pr create`: a pull request this workflow opened with the workflow token would get
-# no CI run. The /deslag-release skill is the whole procedure.
+# `deslag-release prep`, moves the stamp of the repo's config with `deslag update`, checks it, and
+# pushes it as the branch release/vX.Y.Z. The person or agent running it then opens the pull request
+# with `gh pr create`: a pull request this workflow opened with the workflow token would not get a
+# CI run. The /deslag-release skill is the whole procedure.
 
 on:
   workflow_dispatch:
@@ -77,11 +77,11 @@ jobs:
       - name: Make the release change
         run: cargo run --locked --quiet -p deslag-release -- prep "$VERSION"
 
-      # A deslag built from the sources prep rewrote, so this release's own redirects apply.
+      # A deslag built from the sources prep rewrote, so this release's redirects apply.
       - name: Update the repo's own config
         run: cargo run --locked --quiet -- update --to "$VERSION"
 
-      # The pull request's own CI runs make ci. Here the quick gate and the release gate.
+      # The pull request's CI runs make ci. Here the quick gate and the release gate.
       - name: Check the change
         run: make ci-fast check-release
 
@@ -104,8 +104,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The one job that writes. It runs nothing of the repository's: it applies the patch to the same
-  # commit, commits as whoever started the run, and pushes the branch.
+  # The one job that writes. It does not run anything of the repository's: it applies the patch to
+  # the same commit, commits as whoever started the run, and pushes the branch.
   push:
     needs: verify
     runs-on: ubuntu-latest
@@ -140,7 +140,7 @@ jobs:
           path: ${{ runner.temp }}
 
       # The author and committer are the person who started the run, by their noreply address, so a
-      # squash merge adds no co-author.
+      # squash merge does not add a co-author.
       - name: Commit and push the branch
         env:
           GH_TOKEN: ${{ github.token }}

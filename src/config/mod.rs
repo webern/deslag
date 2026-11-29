@@ -2,8 +2,8 @@
 //!
 //! The file is versioned, then split into one section per kind of file deslag lints: `[md]`, and
 //! `[rust]`, `[cpp]`, `[toml]`, `[make]` and `[yaml]` for the comments of Rust files, of C and C++
-//! files, of TOML files, of Makefiles and of YAML files. A section says which files it covers, the settings of each lint for all of them, and
-//! overrides for the files matching a pattern:
+//! files, of TOML files, of Makefiles and of YAML files. A section says which files it covers, the
+//! settings of each lint for all of them, and overrides for the files matching a pattern:
 //!
 //! ```toml
 //! schema_version = 2

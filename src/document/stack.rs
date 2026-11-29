@@ -45,9 +45,9 @@ impl Language {
 }
 
 /// The fenced code in Markdown that is read for its comments, as a [`Reader::Rust`], a
-/// [`Reader::Cpp`], a [`Reader::Toml`] or a [`Reader::Yaml`] reads a file. The default does not read a fence. The
-/// Markdown of a doc comment does not read fences, so the comments in a fence hold no fence of
-/// their own.
+/// [`Reader::Cpp`], a [`Reader::Toml`] or a [`Reader::Yaml`] reads a file. The default does not
+/// read a fence. The Markdown of a doc comment does not read fences, so the comments in a fence
+/// hold no fence of their own.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Fences {
     /// The languages read. A fence is of the language its info string names.

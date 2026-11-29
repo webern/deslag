@@ -1,8 +1,9 @@
-//! The code sections `[rust]`, `[toml]`, `[make]`, `[cpp]` and `[yaml]`: the files each selects, the comments
-//! it reads and what the config refuses at load. `ROWS` lists the sections, each rule is one test over it,
-//! and a rule only one language has is its own test. A test over `ROWS` passes when a row is
-//! missing, so `the_table_has_a_row_for_each_code_section` holds it to the schema, and every
-//! expected text is written out in its row. What the lints find in a comment is in `tests/cases`.
+//! The code sections `[rust]`, `[toml]`, `[make]`, `[cpp]` and `[yaml]`: the files each selects,
+//! the comments it reads and what the config refuses at load. `ROWS` lists the sections, each rule
+//! is one test over it, and a rule only one language has is its own test. A test over `ROWS` passes
+//! when a row is missing, so `the_table_has_a_row_for_each_code_section` holds it to the schema, and
+//! every expected text is written out in its row. What the lints find in a comment is in
+//! `tests/cases`.
 
 mod common;
 

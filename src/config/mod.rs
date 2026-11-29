@@ -175,11 +175,11 @@ struct ConfigFile {
     toml: Option<toml::TomlFile>,
     /// The Makefile section. A config without one does not read any Makefile.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     make: Option<make::MakeFile>,
     /// The YAML section. A config without one does not read any YAML file.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     yaml: Option<yaml::YamlFile>,
 }
 

@@ -67,7 +67,7 @@ pub(super) struct OverrideFile {
     /// human instead.
     #[serde(default)]
     #[schemars(schema_with = "off_schema")]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     off: Vec<String>,
 }
 

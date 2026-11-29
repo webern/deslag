@@ -216,9 +216,9 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  # Privileged: tags, creates the GitHub release, publishes the crate. It does not build anything
-  # and does not run code of the repository: cargo publish does not compile (verify's check-publish
-  # did). Each step can run twice, so a rerun of this job after a failure finishes the release.
+  # Privileged: tags, creates the GitHub release, publishes the crate. It does not build or run any
+  # of the repository's code: cargo publish does not compile (verify's check-publish did). Each step
+  # can run twice, so a rerun of this job after a failure finishes the release.
   publish:
     needs: [verify, build]
     runs-on: ubuntu-latest

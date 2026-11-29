@@ -104,7 +104,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # The one job that writes. It does not run anything of the repository's: it applies the patch to
+  # The one job that writes. It does not run any of the repository's code: it applies the patch to
   # the same commit, commits as whoever started the run, and pushes the branch.
   push:
     needs: verify

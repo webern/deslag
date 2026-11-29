@@ -114,8 +114,8 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # The one job that can write: it runs only for a push, only after harvest, and does not run
-  # anything from the batches but the files themselves.
+  # The one job that can write: it runs only for a push, only after harvest, and from the batches
+  # it uses only the files themselves.
   publish:
     needs: harvest
     if: github.event_name == 'push' && needs.harvest.outputs.new == 'true'

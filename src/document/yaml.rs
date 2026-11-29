@@ -222,12 +222,15 @@ impl Scan {
                 }
             } else {
                 match b {
+                    // In a flow collection, the value may follow the `:` with no space after a
+                    // quoted key or a collection, as in JSON: `{"a":"b"}`.
                     b':' if ends_token(line, i + 1)
                         || (self.flow > 0
-                            && matches!(
-                                line.get(i + 1),
-                                Some(b',' | b'[' | b']' | b'{' | b'}')
-                            )) =>
+                            && (ctx == Ctx::After
+                                || matches!(
+                                    line.get(i + 1),
+                                    Some(b',' | b'[' | b']' | b'{' | b'}')
+                                ))) =>
                     {
                         colon = true;
                         ctx = Ctx::Start;

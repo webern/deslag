@@ -179,6 +179,8 @@ mod tests {
         assert_eq!(texts("k: {a: 1} # two\n"), ["two"]);
         assert_eq!(texts("k: [a#b]\n"), Vec::<String>::new());
         assert_eq!(texts("k: [a, 'b # c', \"d # e\"] # yes\n"), ["yes"]);
+        // A value may follow the `:` of a quoted key with no space, as in JSON.
+        assert_eq!(texts("k: {\"a\":\"b # c\"} # yes\n"), ["yes"]);
     }
 
     #[test]

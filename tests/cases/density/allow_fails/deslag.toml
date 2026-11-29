@@ -1,0 +1,16 @@
+schema_version = 2
+
+[md.lints.density]
+max_paragraph_chars = 60
+
+[[md.allow]]
+path = "a.md"
+lint = "density"
+quote = "This paragraph is dense, and a human exempted it before it was edited."
+reason = "A dated record, kept as written."
+
+[[md.allow]]
+path = "b.md"
+lint = "density"
+quote = "A short paragraph."
+reason = "A dated record, kept as written."

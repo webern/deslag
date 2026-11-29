@@ -1,0 +1,8 @@
+schema_version = 2
+
+[md.lints.density]
+max_paragraph_chars = 40
+
+[[md.overrides]]
+globs = ["/quiet.md"]
+off = ["density"]

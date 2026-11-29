@@ -1,4 +1,5 @@
-//! What the `allow` entries of a config do to a run: exempt one sentence from one lint.
+//! What the `allow` entries of a config do to a run: exempt one sentence, line or paragraph from
+//! one lint.
 //!
 //! An entry holds when its file is selected by its section, its quote is the one sentence of the
 //! file that equals it, and its lint finds something in that sentence. Only spaces, tabs and line
@@ -27,6 +28,12 @@
 //! the lines closest to the entry that hold such a finding, so that it never denies a finding the
 //! file has.
 //!
+//! An entry for `density` names a paragraph or list item, its finding, by the whole text as a
+//! `quote`: the text of the sentences the block holds, joined by a space and folded as a sentence
+//! quote is. The file must hold the block once, and it must be over its limit. The entry drops that
+//! block from the finding and no other, so a block that is edited stops matching and is judged
+//! again. Its statuses are `no_such_block`, `two_blocks` and `no_finding`.
+//!
 //! Only a human writes an entry. A report of a failed entry says that an agent may delete one,
 //! which only tightens the check, and never writes or changes one.
 
@@ -42,7 +49,7 @@ use crate::change::Change;
 use crate::config::allow::invisible;
 use crate::config::{Allow, Config, Names};
 use crate::document::{Document, Location, PointKind, Sentence};
-use crate::lint::{Finding, Keep, Lint, MarkKind, QUOTE_CHARS, Violation, on_lines};
+use crate::lint::{Finding, Keep, Lint, MarkKind, QUOTE_CHARS, Violation, density, on_lines};
 
 /// The line every report of a failed entry opens with.
 pub const HEADING: &str = "ERROR: deslag detected an exemption that does not hold!";
@@ -50,7 +57,7 @@ pub const HEADING: &str = "ERROR: deslag detected an exemption that does not hol
 /// The line that tells an agent what an exemption is for, which a failing run's summary ends with
 /// when the config has one.
 pub const HUMANS_ONLY: &str = "deslag: only a human writes or changes an exemption; leave the \
-    sentence as it is, and give the human its text and a reason.";
+    text as it is, and give the human the text and a reason.";
 
 /// How an entry came out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema)]
@@ -71,8 +78,14 @@ pub enum Status {
     NoSuchLine,
     /// The file holds the `line` of the entry as two lines or more.
     TwoLines,
+    /// The file does not hold a paragraph or list item whose text equals the quote of a `density`
+    /// entry.
+    NoSuchBlock,
+    /// The file holds the quote of a `density` entry as two paragraphs or list items or more.
+    TwoBlocks,
     /// The one sentence does not hold a finding of the lint, or the one line does not hold one
-    /// that no sentence holds: it is off for the file, or the text was fixed.
+    /// that no sentence holds, or the one block is within its limit: the lint is off for the file,
+    /// or the text was fixed.
     NoFinding,
 }
 
@@ -197,6 +210,22 @@ impl Exemption {
                 self.lines.len(),
                 on_lines(&self.lines)
             ),
+            Status::NoSuchBlock => format!(
+                "{path} does not hold a paragraph or list item equal to the quote, spaces and \
+                 line breaks aside. It was edited, split, or moved out of the text deslag reads."
+            ),
+            Status::TwoBlocks => format!(
+                "{path} holds the quote as {} paragraphs or list items, on {}. An entry names one, \
+                 since exempting every copy would let a block be pasted elsewhere.",
+                self.lines.len(),
+                on_lines(&self.lines)
+            ),
+            Status::NoFinding if matches!(self.allow.names, Names::Block(_)) => format!(
+                "the paragraph or list item on line {} of {path} is not longer than its limit. The \
+                 text may have been shortened, the limit raised, or the lint may be off for the \
+                 file.",
+                self.lines.first().copied().unwrap_or_default()
+            ),
             Status::NoFinding if self.allow.names.is_line() => format!(
                 "line {} of {path} does not hold a finding of `{lint}` that no sentence holds. The \
                  lint may be off for the file, the text may have been fixed, or the finding is \
@@ -232,12 +261,25 @@ impl Exemption {
                 | Status::TwoSentences
                 | Status::NoSuchLine
                 | Status::TwoLines
+                | Status::NoSuchBlock
+                | Status::TwoBlocks
                 | Status::NoFinding
         );
         let (path, lint) = (&self.allow.path, self.allow.lint);
         let text = self.allow.names.text();
         read.then(|| {
-            let sentences = if self.holding.is_empty() && self.outside.is_empty() {
+            let block = matches!(self.allow.names, Names::Block(_));
+            let sentences = if block && self.holding.is_empty() {
+                format!("No paragraph or list item of {path} holds a finding of `{lint}`.\n\n")
+            } else if block {
+                listing(
+                    &self.holding,
+                    text,
+                    ("paragraphs and list items", path),
+                    &format!("that hold a finding of `{lint}`:"),
+                    "quote",
+                )
+            } else if self.holding.is_empty() && self.outside.is_empty() {
                 format!("No sentence of {path} holds a finding of `{lint}`.\n\n")
             } else if self.holding.is_empty() {
                 format!(
@@ -294,11 +336,7 @@ impl Exemption {
             place = allow.place(),
             path = allow.path,
             lint = allow.lint,
-            noun = if allow.names.is_line() {
-                "line"
-            } else {
-                "sentence"
-            },
+            noun = allow.names.noun(),
             given = if allow.names.is_line() {
                 "line"
             } else {
@@ -307,10 +345,10 @@ impl Exemption {
             quote = shown(allow.names.text()),
             reason = shown(&allow.reason),
             held = self.held().unwrap_or_default(),
-            advice = if allow.names.is_line() {
-                LINE_ADVICE
-            } else {
-                ADVICE
+            advice = match allow.names {
+                Names::Line(_) => LINE_ADVICE,
+                Names::Block(_) => BLOCK_ADVICE,
+                Names::Sentence(_) => ADVICE,
             },
         ))
     }
@@ -472,6 +510,12 @@ const LINE_ADVICE: &str = "An entry that does not hold may be deleted; that only
     check. Never write or change an entry: only a human exempts a line. Leave the line as it is, \
     and give the human its text and a reason. Editing a line only to get past a lint is no fix.";
 
+/// What a report of a failed entry that names a paragraph or list item ends with.
+const BLOCK_ADVICE: &str = "An entry that does not hold may be deleted; that only tightens the \
+    check. Never write or change an entry: only a human exempts a paragraph or list item. Leave it \
+    as it is, and give the human its text and a reason. Cutting or splitting it only to get past a \
+    lint is no fix.";
+
 /// Keeps the occurrences inside a stretch of the file, or all the others, and never a verdict on
 /// the whole file when it keeps the inside.
 struct Within {
@@ -612,6 +656,37 @@ pub(crate) fn matching(document: &Document<'_>, quote: &str) -> Vec<Range<usize>
         .collect()
 }
 
+/// The text of the block at `range`, as an entry quotes it, before it is folded: the text of each
+/// sentence that starts inside the block, in the order of the file, joined by a space.
+fn block_text(document: &Document<'_>, range: &Range<usize>) -> String {
+    let sentences = &document.sentences;
+    let first = sentences.partition_point(|sentence| sentence.range.start < range.start);
+    sentences[first..]
+        .iter()
+        .take_while(|sentence| sentence.range.start < range.end)
+        .map(|sentence| sentence_text(document, sentence))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The range of each paragraph or list item of `document` that `density` measures whose text equals
+/// `quote`, once both are folded.
+pub(crate) fn matching_blocks(document: &Document<'_>, quote: &str) -> Vec<Range<usize>> {
+    let (markdown, comment) = (fold_quote(quote, false), fold_quote(quote, true));
+    density::measure(document)
+        .into_iter()
+        .map(|block| block.location.start..block.location.end)
+        .filter(|range| {
+            let folded = if document.region_at(range).is_some() {
+                &comment
+            } else {
+                &markdown
+            };
+            fold(&block_text(document, range)) == *folded
+        })
+        .collect()
+}
+
 /// The range of each line of `document` equal to `line`, once both are folded: only spaces and
 /// tabs fold, since a line break is not in a line. A byte order mark that opens the file is no part
 /// of its first line.
@@ -624,11 +699,12 @@ pub(crate) fn matching_lines(document: &Document<'_>, line: &str) -> Vec<Range<u
         .collect()
 }
 
-/// The range of each sentence or line of `document` that `allow` names.
+/// The range of each sentence, line or block of `document` that `allow` names.
 pub(crate) fn matching_entry(document: &Document<'_>, allow: &Allow) -> Vec<Range<usize>> {
     match &allow.names {
         Names::Sentence(quote) => matching(document, quote),
         Names::Line(line) => matching_lines(document, line),
+        Names::Block(quote) => matching_blocks(document, quote),
     }
 }
 
@@ -714,6 +790,31 @@ fn held(document: &Document<'_>, violation: Option<&Violation>) -> Vec<Held> {
         .collect()
 }
 
+/// The paragraphs and list items of `document` that `violation`, a finding of `density`, marks,
+/// each as a report quotes it.
+fn held_blocks(document: &Document<'_>, violation: Option<&Violation>) -> Vec<Held> {
+    let Some(violation) = violation.filter(|violation| violation.lint() == Lint::Density) else {
+        return Vec::new();
+    };
+    violation
+        .marks()
+        .into_iter()
+        .filter(|mark| mark.kind == MarkKind::Occurrence)
+        .map(|mark| {
+            let range = mark.location.start..mark.location.end;
+            let comment = document.region_at(&range).is_some();
+            let text = fold_quote(&block_text(document, &range), comment);
+            let start: String = text.chars().take(QUOTE_CHARS).collect();
+            Held {
+                line: mark.location.line,
+                cut: start.len() < text.len(),
+                start,
+                comment,
+            }
+        })
+        .collect()
+}
+
 /// Applies `entries`, the ones of the config that name the file `document` was read from, to its
 /// `findings`. Returns the findings with the exempted occurrences dropped, and how each entry came
 /// out, in the order given.
@@ -735,6 +836,11 @@ pub(crate) fn apply(
                 Status::NoSuchLine,
                 Status::TwoLines,
             ),
+            Names::Block(quote) => (
+                matching_blocks(document, quote),
+                Status::NoSuchBlock,
+                Status::TwoBlocks,
+            ),
         };
         let lines: Vec<usize> = ranges
             .iter()
@@ -748,7 +854,7 @@ pub(crate) fn apply(
             [_, _, ..] => Exemption::new(allow, two, lines),
             [range] => {
                 let keep = |inside| match allow.names {
-                    Names::Sentence(_) => Selection::Sentence(Within {
+                    Names::Sentence(_) | Names::Block(_) => Selection::Sentence(Within {
                         range: range.clone(),
                         inside,
                     }),
@@ -792,7 +898,10 @@ pub(crate) fn apply(
             _ => Vec::new(),
         };
         exemptions.push(Exemption {
-            holding: held(document, violation),
+            holding: match allow.names {
+                Names::Block(_) => held_blocks(document, violation),
+                _ => held(document, violation),
+            },
             outside: held_lines(document, violation),
             as_line,
             ..exemption
@@ -1533,6 +1642,64 @@ mod tests {
         let source = "Same.\n\nOther.\n\nSame.\n";
         let document = Document::markdown(source);
         assert_eq!(matching(&document, "Same.").len(), 2);
+    }
+
+    /// An entry of `density` for `a.md` that quotes the block `quote`.
+    fn block_entry(quote: &str) -> Allow {
+        Allow {
+            lint: Lint::Density,
+            names: Names::Block(quote.to_string()),
+            ..entry("")
+        }
+    }
+
+    /// How the entry `allow` came out against `source`, where a paragraph over 20 characters is
+    /// dense, with the lines of the blocks that stay in the finding.
+    fn block_run(source: &str, allow: &Allow) -> (Exemption, Vec<usize>) {
+        let document = Document::markdown(source);
+        let settings = crate::config::Density {
+            max_paragraph_chars: Some(20),
+            max_item_chars: Some(20),
+            ..Default::default()
+        };
+        let over = density::check(&document, Some(&settings)).expect("a finding");
+        let finding = Finding {
+            path: "a.md".to_string(),
+            violation: Violation::Density(over),
+        };
+        let (kept, mut exemptions) = apply(&document, &[allow], vec![finding]);
+        let kept = kept
+            .iter()
+            .flat_map(|finding| finding.violation.marks())
+            .map(|mark| mark.location.line)
+            .collect();
+        (exemptions.remove(0), kept)
+    }
+
+    #[test]
+    fn a_block_entry_drops_the_one_block_it_quotes_and_two_equal_blocks_fail_it() {
+        let source = "One dense paragraph here,
+wrapped twice.
+
+Another dense paragraph there.
+";
+        let (exemption, kept) = block_run(
+            source,
+            &block_entry("One dense paragraph here, wrapped twice."),
+        );
+        assert_eq!((exemption.status, kept), (Status::Applied, vec![4]));
+        // An edit of the block stops the quote matching.
+        let (exemption, kept) = block_run(source, &block_entry("One dense paragraph here."));
+        assert_eq!((exemption.status, kept), (Status::NoSuchBlock, vec![1, 4]));
+
+        let twice = "A dense paragraph, twice.
+
+A dense paragraph, twice.
+";
+        let (exemption, kept) = block_run(twice, &block_entry("A dense paragraph, twice."));
+        assert_eq!(exemption.status, Status::TwoBlocks);
+        assert_eq!(exemption.lines, [1, 3]);
+        assert_eq!(kept, [1, 3]);
     }
 
     /// An entry of `banned_chars` for `a.md` that names the line `line`.

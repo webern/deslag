@@ -65,8 +65,8 @@ pub enum Unfixed {
     Lint(&'static str),
     /// The document refused the lint's edit.
     Refused(Refusal),
-    /// The place is in a sentence that an `allow` entry quotes, or on a line it names, which an
-    /// edit would stop matching.
+    /// The place is in a sentence or a paragraph that an `allow` entry quotes, or on a line it
+    /// names, which an edit would stop matching.
     Held {
         /// The config's path, as a report names it.
         config: String,
@@ -74,8 +74,9 @@ pub enum Unfixed {
         section: &'static str,
         /// The entry's place in the section's `allow`.
         index: usize,
-        /// Whether the entry names a line, else a sentence.
-        line: bool,
+        /// What the entry names, as `Names::noun` says: a sentence, a line, or a paragraph or
+        /// list item.
+        noun: &'static str,
     },
 }
 
@@ -88,23 +89,23 @@ impl fmt::Display for Unfixed {
                 config,
                 section,
                 index,
-                line: false,
-            } => write!(
-                f,
-                "{config}'s {section}.allow[{index}] quotes this sentence, so an edit would stop \
-                 the quote matching; do not edit it by hand either: the human changes the \
-                 sentence and the entry together"
-            ),
-            Unfixed::Held {
-                config,
-                section,
-                index,
-                line: true,
+                noun: "line",
             } => write!(
                 f,
                 "{config}'s {section}.allow[{index}] names this line, so an edit would stop the \
                  line matching; do not edit it by hand either: the human changes the line and \
                  the entry together"
+            ),
+            Unfixed::Held {
+                config,
+                section,
+                index,
+                noun,
+            } => write!(
+                f,
+                "{config}'s {section}.allow[{index}] quotes this {noun}, so an edit would stop \
+                 the quote matching; do not edit it by hand either: the human changes the {noun} \
+                 and the entry together"
             ),
         }
     }
@@ -293,7 +294,7 @@ fn passes(
                             config: label.to_string(),
                             section: allow.section,
                             index: allow.index,
-                            line: allow.names.is_line(),
+                            noun: allow.names.noun(),
                         }),
                         None => Ok(edit),
                     },
@@ -410,7 +411,7 @@ mod tests {
             config: "deslag.toml".to_string(),
             section: "md",
             index: 0,
-            line: false,
+            noun: "sentence",
         };
 
         let text = format!("{quoted}\n\nOther \u{2014} text.\n");
@@ -499,7 +500,7 @@ mod tests {
                 config: "deslag.toml".to_string(),
                 section: "md",
                 index: 0,
-                line: true,
+                noun: "line",
             }
         );
     }

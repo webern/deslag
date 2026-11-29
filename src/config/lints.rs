@@ -2,7 +2,8 @@
 //!
 //! Every lint has its own table, shaped for that lint, under a `lints` table. Every field of every
 //! lint is optional, so that an override can set one field and inherit the rest: settings are
-//! resolved by [`Merge`], from the least specific source to the most.
+//! resolved by [`Merge`], from the least specific source to the most. An override's `off` sets a
+//! lint back to unset, which `Lints::turn_off` does.
 //!
 //! The settings serialize back to the keys a config would hold, which is how
 //! [`Lints::toml_tables`] shows them. A lint or group left unset is left out, so the schema's
@@ -99,6 +100,23 @@ impl Lints {
             Lint::VerbsNothing => self.verbs_nothing.is_some(),
             Lint::PossessiveOwn => self.possessive_own.is_some(),
             Lint::DenialTail => self.denial_tail.is_some(),
+        }
+    }
+
+    /// Sets `lint` back to unset, as if no table had set it.
+    pub(crate) fn turn_off(&mut self, lint: Lint) {
+        match lint {
+            Lint::MaxSizeBytes => self.max_size_bytes = None,
+            Lint::MaxEmphasis => self.max_emphasis = None,
+            Lint::RepoLayout => self.repo_layout = None,
+            Lint::BannedChars => self.banned_chars = None,
+            Lint::BannedPhrases => self.banned_phrases = None,
+            Lint::Density => self.density = None,
+            Lint::VerbsNoNouns => self.verbs_no_nouns = None,
+            Lint::NotAtAll => self.not_at_all = None,
+            Lint::VerbsNothing => self.verbs_nothing = None,
+            Lint::PossessiveOwn => self.possessive_own = None,
+            Lint::DenialTail => self.denial_tail = None,
         }
     }
 

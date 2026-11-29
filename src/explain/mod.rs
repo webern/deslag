@@ -6,10 +6,10 @@
 //! file's frontmatter. For each file this names the config, says whether the walk skips the
 //! file and whether a section selects it or excludes it, lists the overrides and the frontmatter
 //! budget, and shows every lint's settings as TOML, whatever language the config is written in,
-//! then lists the `allow` entries that name the file, each with the line of its sentence or "no
-//! such sentence", then the prose regions the file holds. For a file no section selects, it lists
-//! the entries that name the file anyway, each with the exclude pattern that drops it, since each
-//! fails the check.
+//! then lists the `allow` entries that name the file, each with the line of its sentence, line or
+//! paragraph, or "no such sentence" and its kin, then the prose regions the file holds. For a file
+//! no section selects, it lists the entries that name the file anyway, each with the exclude
+//! pattern that drops it, since each fails the check.
 
 use std::path::{Path, PathBuf};
 
@@ -85,6 +85,14 @@ fn block(
         if !entry.globs.exclude().is_empty() {
             line.push_str(&format!(", exclude = {}", array(entry.globs.exclude())));
         }
+        if !entry.off.is_empty() {
+            let names = entry
+                .off
+                .iter()
+                .map(|lint| toml::Value::String(lint.id().to_string()))
+                .collect();
+            line.push_str(&format!(", off = {}", toml::Value::Array(names)));
+        }
         out.push_str(&format!("#   override {}: {line}\n", index + 1));
     }
     for (index, entry, dropped_by) in excluding {
@@ -122,6 +130,7 @@ fn block(
         path: relative.clone(),
         problem: format!("its settings cannot be written as TOML: {error}"),
     };
+    let turned_off = section.turned_off_by(relative);
     for (name, table) in lints.toml_tables().map_err(unwritable)? {
         out.push('\n');
         match table {
@@ -130,7 +139,12 @@ fn block(
                 lint.insert(name, toml::Value::Table(table));
                 out.push_str(&toml::to_string(&lint).map_err(unwritable)?);
             }
-            None => out.push_str(&format!("# {name}: off\n")),
+            None => match turned_off.iter().find(|(lint, _)| lint.id() == name) {
+                Some((_, index)) => {
+                    out.push_str(&format!("# {name}: off, by override {}\n", index + 1));
+                }
+                None => out.push_str(&format!("# {name}: off\n")),
+            },
         }
     }
     let entries: Vec<&Allow> = section.allow_for(relative).collect();
@@ -162,10 +176,8 @@ fn exemptions(document: &Document<'_>, entries: &[&Allow]) -> String {
             .collect();
         let at = if !lines.is_empty() {
             on_lines(&lines)
-        } else if entry.names.is_line() {
-            "no such line".to_string()
         } else {
-            "no such sentence".to_string()
+            format!("no such {}", entry.names.noun())
         };
         let quote = named(entry);
         let reason = toml::Value::String(allow::shown(&entry.reason));
@@ -221,7 +233,7 @@ fn unselected_exemptions(config: &Config, relative: &str) -> String {
 fn named(entry: &Allow) -> String {
     let text = toml::Value::String(allow::shown(entry.names.text()));
     match entry.names {
-        Names::Sentence(_) => text.to_string(),
+        Names::Sentence(_) | Names::Block(_) => text.to_string(),
         Names::Line(_) => format!("Line: {text}"),
     }
 }

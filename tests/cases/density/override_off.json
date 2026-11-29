@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 2,
+  "findings": [
+    {
+      "path": "loud.md",
+      "lint": "density",
+      "report": "ERROR: deslag detected dense text!\n\nloud.md has 1 paragraph longer than 40 characters.\n\nA long paragraph is hard to read, for a person and for an agent. Break each of these up: give each idea its own paragraph, with a blank line between them, and cut what the reader does not need. Where the text walks through steps, options or cases, a list may read better, but keep each item short. A paragraph that must stay long is for a human to exempt with an `allow` entry; give them its text and a reason.\n\nA line break without a blank line does not end a paragraph. Do not change the limits to get past this check. Only a human can tell you to do that, and I am a linter, not a human.\n\nThe dense text:\n  line 3: a paragraph of 68 characters",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 8,
+          "end": 76,
+          "line": 3,
+          "column": 1,
+          "end_line": 3,
+          "end_column": 69,
+          "note": "a paragraph of 68 characters"
+        }
+      ]
+    }
+  ]
+}

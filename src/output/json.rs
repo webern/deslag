@@ -47,16 +47,17 @@ pub struct Exemption {
     pub section: String,
     /// The file it names, relative to the repo root, `/`-separated.
     pub path: String,
-    /// The lint it exempts the sentence or line from.
+    /// The lint it exempts the sentence, line or paragraph from.
     pub lint: Lint,
-    /// The sentence, as the config quotes it; an entry that names a line has `line` instead.
+    /// The sentence, or for `density` the paragraph or list item, as the config quotes it; an entry
+    /// that names a line has `line` instead.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quote: Option<String>,
     /// The line, as the config writes it, of an entry that names a line by `line` in place of a
     /// quote.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<String>,
-    /// Why the sentence or line stays, as the config states it.
+    /// Why the sentence, line or paragraph stays, as the config states it.
     pub reason: String,
     /// How it came out: `applied` when it dropped at least one occurrence, else why it did not
     /// hold.
@@ -112,12 +113,12 @@ impl Exemption {
             path: allow.path.clone(),
             lint: allow.lint,
             quote: match &allow.names {
-                Names::Sentence(quote) => Some(quote.clone()),
+                Names::Sentence(quote) | Names::Block(quote) => Some(quote.clone()),
                 Names::Line(_) => None,
             },
             line: match &allow.names {
                 Names::Line(line) => Some(line.clone()),
-                Names::Sentence(_) => None,
+                Names::Sentence(_) | Names::Block(_) => None,
             },
             reason: allow.reason.clone(),
             status: exemption.status,

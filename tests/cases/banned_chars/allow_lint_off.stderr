@@ -10,5 +10,5 @@ No sentence of README.md holds a finding of `banned_chars`.
 An entry that does not hold may be deleted; that only tightens the check. Never write or change an entry: only a human exempts a sentence. Leave the sentence as it is, and give the human its text and a reason. Rewording a sentence only to get past a lint is no fix.
 
 deslag: 1 of 1 exemption did not hold.
-deslag: only a human writes or changes an exemption; leave the sentence as it is, and give the human its text and a reason.
+deslag: only a human writes or changes an exemption; leave the text as it is, and give the human the text and a reason.
 deslag: 0 exemptions applied; deslag explain <PATH> lists a file's.

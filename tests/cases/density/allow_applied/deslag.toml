@@ -1,0 +1,26 @@
+schema_version = 2
+
+[md.lints.density]
+max_paragraph_chars = 60
+max_item_chars = 40
+
+[[md.allow]]
+path = "a.md"
+lint = "density"
+quote = '''
+The first paragraph is dense, and a human has
+decided that it must stay as it was written.
+'''
+reason = "A dated record, kept as written."
+
+[[md.allow]]
+path = "a.md"
+lint = "density"
+quote = "A quoted paragraph is dense too, and it is exempted without its marker."
+reason = "A quotation from another document."
+
+[[md.allow]]
+path = "a.md"
+lint = "density"
+quote = "A list item that is dense, and is exempted without its marker."
+reason = "A list item copied from a specification."

@@ -363,6 +363,34 @@ fn an_override_shows_its_exclude_and_one_that_drops_the_file_says_so() {
 }
 
 #[test]
+fn an_override_that_turns_a_lint_off_is_named_on_the_lint() {
+    let repo = repo_of(
+        "[md.lints.density]\nmax_paragraph_chars = 500\n\
+         [[md.overrides]]\nglobs = [\"/docs/**/*.md\"]\noff = [\"density\"]\n",
+        &["docs/guide.md", "README.md"],
+    );
+
+    let (code, stdout, stderr) = explain(&repo, &["docs/guide.md"]);
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(
+        stdout.contains("#   override 1: globs = [\"/docs/**/*.md\"], off = [\"density\"]\n"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("# density: off, by override 1\n"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("[density]"), "{stdout}");
+
+    let (code, stdout, stderr) = explain(&repo, &["README.md"]);
+    assert_eq!((code, stderr.as_str()), (0, ""));
+    assert!(
+        stdout.contains("[density]\n") && stdout.contains("max_paragraph_chars = 500\n"),
+        "{stdout}"
+    );
+}
+
+#[test]
 fn an_override_that_drops_the_only_candidate_does_not_say_overrides_none() {
     let repo = repo_of(
         "[[md.overrides]]\nglobs = [\"*.md\"]\nexclude = [\"/docs/adr/**\"]\n\

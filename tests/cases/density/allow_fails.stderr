@@ -1,0 +1,50 @@
+ERROR: deslag detected dense text!
+
+a.md has 1 paragraph longer than 60 characters.
+
+A long paragraph is hard to read, for a person and for an agent. Break each of these up: give each idea its own paragraph, with a blank line between them, and cut what the reader does not need. Where the text walks through steps, options or cases, a list may read better, but keep each item short. A paragraph that must stay long is for a human to exempt with an `allow` entry; give them its text and a reason.
+
+A line break without a blank line does not end a paragraph. Do not change the limits to get past this check. Only a human can tell you to do that, and I am a linter, not a human.
+
+The dense text:
+  line 3: a paragraph of 72 characters
+
+ERROR: deslag detected dense text!
+
+b.md has 1 paragraph longer than 60 characters.
+
+A long paragraph is hard to read, for a person and for an agent. Break each of these up: give each idea its own paragraph, with a blank line between them, and cut what the reader does not need. Where the text walks through steps, options or cases, a list may read better, but keep each item short. A paragraph that must stay long is for a human to exempt with an `allow` entry; give them its text and a reason.
+
+A line break without a blank line does not end a paragraph. Do not change the limits to get past this check. Only a human can tell you to do that, and I am a linter, not a human.
+
+The dense text:
+  line 5: a paragraph of 73 characters
+
+ERROR: deslag detected an exemption that does not hold!
+
+deslag.toml has md.allow[0], which exempts a paragraph or list item of a.md from `density`. It fails: a.md does not hold a paragraph or list item equal to the quote, spaces and line breaks aside. It was edited, split, or moved out of the text deslag reads.
+
+The quote: "This paragraph is dense, and a human exempted it before it was edited."
+The reason: "A dated record, kept as written."
+
+The paragraphs and list items of a.md that hold a finding of `density`:
+  line 3: "This paragraph is dense, and a human exempted it before it w..."
+
+An entry that does not hold may be deleted; that only tightens the check. Never write or change an entry: only a human exempts a paragraph or list item. Leave it as it is, and give the human its text and a reason. Cutting or splitting it only to get past a lint is no fix.
+
+ERROR: deslag detected an exemption that does not hold!
+
+deslag.toml has md.allow[1], which exempts a paragraph or list item of b.md from `density`. It fails: the paragraph or list item on line 3 of b.md is not longer than its limit. The text may have been shortened, the limit raised, or the lint may be off for the file.
+
+The quote: "A short paragraph."
+The reason: "A dated record, kept as written."
+
+The paragraphs and list items of b.md that hold a finding of `density`:
+  line 5: "This paragraph is dense, and nothing exempts it, so the file..."
+
+An entry that does not hold may be deleted; that only tightens the check. Never write or change an entry: only a human exempts a paragraph or list item. Leave it as it is, and give the human its text and a reason. Cutting or splitting it only to get past a lint is no fix.
+
+deslag: 2 of 2 files with dense text.
+deslag: 2 of 2 exemptions did not hold.
+deslag: only a human writes or changes an exemption; leave the text as it is, and give the human the text and a reason.
+deslag: 0 exemptions applied; deslag explain <PATH> lists a file's.

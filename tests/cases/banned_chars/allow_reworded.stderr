@@ -25,5 +25,5 @@ An entry that does not hold may be deleted; that only tightens the check. Never 
 
 deslag: 1 of 1 files with banned characters.
 deslag: 1 of 1 exemption did not hold.
-deslag: only a human writes or changes an exemption; leave the sentence as it is, and give the human its text and a reason.
+deslag: only a human writes or changes an exemption; leave the text as it is, and give the human the text and a reason.
 deslag: 0 exemptions applied; deslag explain <PATH> lists a file's.

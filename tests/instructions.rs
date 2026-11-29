@@ -384,15 +384,19 @@ fn the_allow_section_ends_the_lints_topic_and_its_example_loads() {
         .expect("the example loads");
 }
 
-/// The guide tells an agent, in step 5, that only a human exempts a sentence.
+/// The guide tells an agent, in step 5, that only a human exempts text or turns a lint off.
 #[test]
-fn the_guide_says_only_a_human_exempts_a_sentence() {
+fn the_guide_says_only_a_human_exempts_text_or_turns_a_lint_off() {
     let guide = guide();
     let step = guide
         .split("\n\n")
         .find(|paragraph| paragraph.contains("`allow` entry"))
         .expect("a paragraph about the allow entry");
-    assert!(step.contains("only a human exempts a sentence"), "{step}");
+    let step = step.replace('\n', " ");
+    assert!(
+        step.contains("only a human exempts text or turns a lint off"),
+        "{step}"
+    );
 }
 
 /// Step 5 sends the agent to the comment or fence a report names, and says what `--dry-run` does

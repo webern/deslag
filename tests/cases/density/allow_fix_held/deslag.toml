@@ -1,0 +1,13 @@
+schema_version = 2
+
+[md.lints.banned_chars.groups]
+dashes = true
+
+[md.lints.density]
+max_paragraph_chars = 40
+
+[[md.allow]]
+path = "README.md"
+lint = "density"
+quote = "This dense paragraph holds a dash — and a human exempted it as it is."
+reason = "A dated record, kept as written."

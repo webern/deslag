@@ -195,8 +195,8 @@ pub fn merge_voters(sample: &Sample, voters: &[Voter], min_voters: usize) -> Vot
             .map(|&voter| voters[voter].base_only)
             .collect();
         let mut row = Vec::with_capacity(sent.toks.len());
-        for tok in 0..sent.toks.len() {
-            if !sent.toks[tok].is_word() {
+        for (tok, token) in sent.toks.iter().enumerate() {
+            if !token.is_word() {
                 row.push(None);
                 continue;
             }

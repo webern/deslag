@@ -40,7 +40,7 @@ pub(super) struct MakeFile {
     /// `makefile` or `Makefile`.
     #[serde(default)]
     #[schemars(extend("default" = DEFAULT_GLOBS))]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     globs: Option<Vec<String>>,
     /// The comments this section reads, the rest of a Makefile being left alone. `comment` is the
     /// `#` comments that make strips, whole-line or after a rule, a variable or a directive, read
@@ -49,16 +49,16 @@ pub(super) struct MakeFile {
     /// either is not read. Make has one kind of comment, so `comment` is the only value.
     #[serde(default)]
     #[schemars(extend("default" = ["comment"]))]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     surfaces: Option<Vec<MakeSurface>>,
     /// The settings for every selected file that no override changes. A lint that needs the whole
     /// file, such as `max_size_bytes`, is an error here.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     lints: Lints,
     /// Settings for the selected files that match a pattern.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     overrides: Vec<OverrideFile>,
     // After `overrides`, so that a section written as a JSON array keeps the keys before it where
     // they were: the config reads a struct by position.
@@ -67,13 +67,13 @@ pub(super) struct MakeFile {
     /// end in `.mk` or name a Makefile. A file the walk skips stays skipped, and nothing
     /// re-includes one. Only a human adds an exclude; never add one to make a check pass.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     exclude: Vec<String>,
     // After `exclude` for the same reason.
     /// The sentences of these files that stay as written, each exempted from one lint. Only a
     /// human writes an entry. `deslag instructions lints` says how to write one.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.8"))]
     allow: Vec<AllowFile>,
 }
 

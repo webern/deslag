@@ -100,3 +100,32 @@ message = "{path} pads a possessive"
 
 [toml.lints.denial_tail]
 message = "{path} ends in a denial"
+
+[[make.allow]]
+path = "Makefile"
+lint = "not_at_all"
+quote = "It does not parse at all."
+reason = "A frozen config sets every setting."
+
+[[make.allow]]
+path = "Makefile"
+lint = "banned_chars"
+line = "# One.\u00A0Two."
+reason = "A frozen config sets every setting."
+
+[make.lints.banned_chars.ban]
+"\u00A0" = "use a plain space"
+
+[make.lints.not_at_all]
+
+[make.lints.verbs_nothing]
+message = "{path} hides the noun"
+
+[make.lints.possessive_own]
+message = "{path} pads a possessive"
+
+[make.lints.denial_tail]
+message = "{path} ends in a denial"
+
+[[make.overrides]]
+globs = ["Makefile"]

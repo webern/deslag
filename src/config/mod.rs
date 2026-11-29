@@ -1,8 +1,8 @@
 //! The config: its shape, and the settings it gives each file.
 //!
 //! The file is versioned, then split into one section per kind of file deslag lints: `[md]`, and
-//! `[rust]`, `[cpp]` and `[toml]` for the comments of Rust files, of C and C++ files and of TOML
-//! files. A section says which files it covers, the settings of each lint for all of them, and
+//! `[rust]`, `[cpp]`, `[toml]` and `[make]` for the comments of Rust files, of C and C++ files, of
+//! TOML files and of Makefiles. A section says which files it covers, the settings of each lint for all of them, and
 //! overrides for the files matching a pattern:
 //!
 //! ```toml
@@ -31,18 +31,19 @@
 //! baseline release. A stamp newer than the running deslag is refused, as a later schema is. An
 //! older schema is refused too, with the advice to run `deslag update`, which rewrites it.
 //!
-//! [`search`] finds the file, [`section`] compiles a section, [`md`], [`rust`], [`cpp`] and
-//! [`toml`] hold the sections of those names, and [`lints`] the settings of each lint. [`allow`]
-//! holds the entries that exempt one sentence, line or paragraph from a lint. [`init`] writes a config where there is
-//! none, and [`update`] is the one thing that edits one: [`migrate`] rewrites one of an older
-//! schema, and [`edit`] makes the edits to its text. [`paths`] walks the schema for the path of
-//! every setting.
+//! [`search`] finds the file, [`section`] compiles a section, [`md`], [`rust`], [`cpp`], [`toml`]
+//! and [`make`] hold the sections of those names, and [`lints`] the settings of each lint.
+//! [`allow`] holds the entries that exempt one sentence, line or paragraph from a lint. [`init`]
+//! writes a config where there is none, and [`update`] is the one thing that edits one:
+//! [`migrate`] rewrites one of an older schema, and [`edit`] makes the edits to its text.
+//! [`paths`] walks the schema for the path of every setting.
 
 pub mod allow;
 pub mod cpp;
 pub mod edit;
 pub mod init;
 pub mod lints;
+pub mod make;
 pub mod md;
 pub mod migrate;
 pub mod paths;
@@ -78,21 +79,30 @@ pub use search::{
 };
 pub use section::Section;
 
-/// The sections other than `[md]`, each with the extensions of the files it reads.
-const SECTION_EXTENSIONS: &[(&str, &[&str])] = &[
-    (rust::NAME, rust::EXTENSIONS),
-    (cpp::NAME, cpp::EXTENSIONS),
-    (toml::NAME, toml::EXTENSIONS),
+/// The sections other than `[md]`, each with the extensions and the file names of the files it
+/// reads.
+const SECTION_FILES: &[(&str, &[&str], &[&str])] = &[
+    (rust::NAME, rust::EXTENSIONS, &[]),
+    (cpp::NAME, cpp::EXTENSIONS, &[]),
+    (toml::NAME, toml::EXTENSIONS, &[]),
+    (make::NAME, make::EXTENSIONS, make::FILE_NAMES),
 ];
 
-/// The section other than `[md]` that reads files of the extension of `rel_path`, with the
-/// extension.
-fn reading_section(rel_path: &str) -> Option<(&'static str, &str)> {
-    let extension = Path::new(rel_path).extension()?.to_str()?;
-    SECTION_EXTENSIONS
-        .iter()
-        .find(|(_, extensions)| extensions.contains(&extension))
-        .map(|(name, _)| (*name, extension))
+/// The section other than `[md]` that reads files such as `rel_path`, with the files it reads, as
+/// a message names them: `.rs files`, or `files named Makefile`.
+fn reading_section(rel_path: &str) -> Option<(&'static str, String)> {
+    let path = Path::new(rel_path);
+    let extension = path.extension().and_then(|extension| extension.to_str());
+    let file_name = path.file_name().and_then(|name| name.to_str());
+    SECTION_FILES.iter().find_map(|(name, extensions, names)| {
+        if let Some(extension) = extension.filter(|extension| extensions.contains(extension)) {
+            Some((*name, format!(".{extension} files")))
+        } else {
+            file_name
+                .filter(|file_name| names.contains(file_name))
+                .map(|file_name| (*name, format!("files named {file_name}")))
+        }
+    })
 }
 
 /// The config schema this build of deslag reads.
@@ -161,6 +171,10 @@ struct ConfigFile {
     #[serde(default)]
     #[schemars(extend("since" = "0.0.1"))]
     toml: Option<toml::TomlFile>,
+    /// The Makefile section. A config without one does not read any Makefile.
+    #[serde(default)]
+    #[schemars(extend("since" = "next"))]
+    make: Option<make::MakeFile>,
 }
 
 /// What `Config::parse` reads of a config before the rest: the two keys that decide whether deslag
@@ -196,6 +210,10 @@ struct Head {
     #[serde(default)]
     #[expect(dead_code, reason = "holds a position, never read")]
     toml: Option<IgnoredAny>,
+    /// Never read. It holds the place of `make` in `ConfigFile`.
+    #[serde(default)]
+    #[expect(dead_code, reason = "holds a position, never read")]
+    make: Option<IgnoredAny>,
 }
 
 /// The schema version and the stamp at the head of `text`, the config at `path_string` written in
@@ -406,6 +424,7 @@ impl Config {
         written.extend(file.rust.map(|rust| (rust::NAME, rust.into_parts())));
         written.extend(file.cpp.map(|cpp| (cpp::NAME, cpp.into_parts())));
         written.extend(file.toml.map(|toml| (toml::NAME, toml.into_parts())));
+        written.extend(file.make.map(|make| (make::NAME, make.into_parts())));
         let applied = redirect::apply(&mut written, &path_string)?;
         let sections = written
             .into_iter()
@@ -502,14 +521,15 @@ impl Config {
     }
 
     /// The section to read `rel_path` with when it is named on its own, as `check_file` is: the one
-    /// that selects it, else the section that reads files of its extension, else `[md]`, which
-    /// reads whatever it is given. A file of an extension that a section reads, when the config
-    /// does not have such a section, is an error: reading it as Markdown would be a mistake.
+    /// that selects it, else the section that reads files of its extension or name, else `[md]`,
+    /// which reads whatever it is given. A file of an extension or a name that a section reads,
+    /// when the config does not have such a section, is an error: reading it as Markdown would be
+    /// a mistake.
     pub(crate) fn section_to_read(&self, rel_path: &str) -> Result<&Section, Error> {
         if let Some(section) = self.sole_section_for(rel_path)? {
             return Ok(section);
         }
-        let Some((name, extension)) = reading_section(rel_path) else {
+        let Some((name, what)) = reading_section(rel_path) else {
             return Ok(self.md());
         };
         self.sections
@@ -517,9 +537,7 @@ impl Config {
             .find(|section| section.name() == name)
             .ok_or_else(|| Error::Setting {
                 path: self.path.display().to_string(),
-                message: format!(
-                    "no section reads .{extension} files; add a [{name}] section to the config"
-                ),
+                message: format!("no section reads {what}; add a [{name}] section to the config"),
             })
     }
 
@@ -534,20 +552,18 @@ impl Config {
 
     /// Why no section selects `rel_path`, as a line for `deslag explain` to print: the section
     /// whose exclude drops it and the pattern, else the section that reads files of its extension
-    /// and whether the config has it.
+    /// or name and whether the config has it.
     pub(crate) fn unselected(&self, rel_path: &str) -> String {
         if let Some((name, pattern)) = self.excluded_by(rel_path) {
             return format!("no section; [{name}] excludes it by {:?}", pattern.as_str());
         }
         match reading_section(rel_path) {
             None => "no section, so deslag check never reads it".to_string(),
-            Some((name, extension)) if self.sections.iter().any(|s| s.name() == name) => {
-                format!(
-                    "no section; [{name}] reads .{extension} files but its globs leave this one out"
-                )
+            Some((name, what)) if self.sections.iter().any(|s| s.name() == name) => {
+                format!("no section; [{name}] reads {what} but its globs leave this one out")
             }
-            Some((name, extension)) => {
-                format!("no section; add a [{name}] section to read .{extension} files")
+            Some((name, what)) => {
+                format!("no section; add a [{name}] section to read {what}")
             }
         }
     }
@@ -631,6 +647,15 @@ mod tests {
         assert_eq!(names, ["md", "rust", "cpp"]);
     }
 
+    /// The Makefile section follows the TOML one in an array.
+    #[test]
+    fn a_json_array_reads_the_make_section_after_the_toml_section() {
+        let config = load_json(r#"[2, {}, "0.0.1", null, null, null, {"lints": {"density": {}}}]"#);
+        let names: Vec<&str> = config.sections().iter().map(Section::name).collect();
+        assert_eq!(names, ["md", "make"]);
+        assert!(config.sections()[1].lints_for("Makefile").density.is_some());
+    }
+
     /// The TOML section follows the C and C++ one in an array.
     #[test]
     fn a_json_array_reads_the_toml_section_after_the_cpp_section() {
@@ -649,6 +674,7 @@ mod tests {
                 exclude: Vec::new(),
                 default_globs: &[],
                 extensions: None,
+                file_names: &[],
                 stack: Stack::new(Reader::Markdown {
                     fences: Fences::default(),
                 }),

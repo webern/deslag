@@ -119,6 +119,7 @@ impl MdFile {
             exclude: self.exclude,
             default_globs: DEFAULT_GLOBS,
             extensions: None,
+            file_names: &[],
             stack: Stack::new(Reader::Markdown {
                 fences: self.fences.into_fences(),
             }),

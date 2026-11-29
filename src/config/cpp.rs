@@ -80,6 +80,7 @@ impl CppFile {
             exclude: self.exclude,
             default_globs: DEFAULT_GLOBS,
             extensions: Some(EXTENSIONS),
+            file_names: &[],
             stack: Stack::new(Reader::Cpp { surfaces }),
             lints: self.lints,
             overrides: self.overrides,

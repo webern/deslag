@@ -84,6 +84,7 @@ impl TomlFile {
             exclude: self.exclude,
             default_globs: DEFAULT_GLOBS,
             extensions: Some(EXTENSIONS),
+            file_names: &[],
             stack: Stack::new(Reader::Toml { surfaces }),
             lints: self.lints,
             overrides: self.overrides,

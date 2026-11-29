@@ -22,7 +22,7 @@ use super::region_build::line_start;
 use super::skip::List;
 use super::{
     Block, BlockKind, Body, Document, Fences, Language, Piece, Reader, Stack, Surface, cpp_regions,
-    markdown, rust_regions, toml_regions,
+    make_regions, markdown, rust_regions, toml_regions,
 };
 
 /// Reads `source` as Markdown, and the comments of the fences `fences` asks for.
@@ -98,6 +98,14 @@ impl Language {
                 };
                 let lists = |surface| List::new(Language::Toml, reader.markup(surface));
                 toml_regions::regions(text, surfaces, lists)
+            }
+            // No info string names make, so no config reaches this arm; it is total all the same.
+            Language::Make => {
+                let reader = Reader::Make {
+                    surfaces: surfaces_of,
+                };
+                let lists = |surface| List::new(Language::Make, reader.markup(surface));
+                make_regions::regions(text, surfaces, lists)
             }
         }
     }

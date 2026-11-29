@@ -1,5 +1,5 @@
-//! The code sections `[rust]`, `[toml]` and `[cpp]`: the files each selects, the comments it reads
-//! and what the config refuses at load. `ROWS` lists the sections, each rule is one test over it,
+//! The code sections `[rust]`, `[toml]`, `[make]` and `[cpp]`: the files each selects, the comments
+//! it reads and what the config refuses at load. `ROWS` lists the sections, each rule is one test over it,
 //! and a rule only one language has is its own test. A test over `ROWS` passes when a row is
 //! missing, so `the_table_has_a_row_for_each_code_section` holds it to the schema, and every
 //! expected text is written out in its row. What the lints find in a comment is in `tests/cases`.
@@ -69,7 +69,7 @@ struct Row {
     explained: S,
 }
 
-const ROWS: [Row; 3] = [
+const ROWS: [Row; 4] = [
     Row {
         name: "rust",
         file: "src/lib.rs",
@@ -170,6 +170,62 @@ const ROWS: [Row; 3] = [
         explained: "# selected by [toml]: yes\n",
     },
     Row {
+        name: "make",
+        file: "Makefile",
+        reads: "Makefile has 2 banned characters",
+        source: "# A leading \u{2014} comment.\nX = \"a \u{2014} value\"\nall: x # A trailing \u{2014} comment.\n\techo \"a \u{2014} recipe\" # A shell \u{2014} comment.\n",
+        doc_only: None,
+        comment_only: BOTH_LINES,
+        glob: "/build/**/*.mk",
+        override_glob: "/build/other/**",
+        scoped: &[
+            ("build/other/rules.mk", "# A \u{2014} dash, and we delve.\n"),
+            ("build/other/notes.txt", "# We delve.\n"),
+            ("sub/Makefile", "# We delve.\n"),
+        ],
+        says: &[
+            "build/other/rules.mk has 1 banned character",
+            "build/other/rules.mk has 1 banned phrase",
+        ],
+        never_says: &["Makefile", "notes.txt", "README.md"],
+        bad_globs: &[
+            "docs/**",
+            "*",
+            "*.{mk,md}",
+            "a.mk/",
+            "*.rs",
+            "Makefile.am",
+            "*Makefile",
+            "Makefile/",
+        ],
+        refusal: "make.globs holds",
+        must_end_in: "end in .mk or name GNUmakefile, makefile or Makefile",
+        good_globs: &[
+            "/build/**/*.mk",
+            "Makefile",
+            "/sub/GNUmakefile",
+            "**/makefile",
+        ],
+        surface_sets: &[&[], &["comment"]],
+        lints_place: "make.lints",
+        override_place: "make.overrides[0].lints",
+        reads_surfaces: "[make] reads",
+        max_size_message: "invalid setting in deslag.toml: make.lints.max_size_bytes is on, but it needs the whole file, which only [md] reads; [make] reads the comment surface",
+        density_message: "invalid setting in deslag.toml: make.lints.density is on, but it needs prose, which the comment surface gives; [make] reads no surface",
+        variants: "unknown variant `docstring`, expected `comment`",
+        both_message: "Makefile is selected by both [md] and [make]; narrow their globs so that one of them selects it, or exclude it from one of them\n",
+        alone: "build/a.mk",
+        elsewhere: "elsewhere/Makefile",
+        md_reads: &["notes.txt", "Makefile.am"],
+        no_section_message: "invalid setting in deslag.toml: no section reads .mk files; add a [make] section to the config",
+        fix: (
+            "rules.mk",
+            "# A \u{2018}plain\u{2019} one.\nall:\n\t@echo \u{2018}x\u{2019}\n",
+            "# A 'plain' one.\nall:\n\t@echo \u{2018}x\u{2019}\n",
+        ),
+        explained: "# selected by [make]: yes\n",
+    },
+    Row {
         name: "cpp",
         file: "src/lib.c",
         reads: "src/lib.c has 2 banned characters",
@@ -208,7 +264,7 @@ const ROWS: [Row; 3] = [
         both_message: "src/lib.c is selected by both [md] and [cpp]; narrow their globs so that one of them selects it, or exclude it from one of them\n",
         alone: "src/a.c",
         elsewhere: "elsewhere/a.cc",
-        md_reads: &["notes.txt", "a.tcc", "Makefile"],
+        md_reads: &["notes.txt", "a.tcc", "Makefile.am"],
         no_section_message: "invalid setting in deslag.toml: no section reads .c files; add a [cpp] section to the config",
         fix: (
             "src/quote.c",
@@ -498,19 +554,21 @@ fn a_file_that_two_sections_select_is_an_error_that_names_both() {
 }
 
 #[test]
-fn the_rust_cpp_and_toml_sections_never_select_one_file() {
-    let config = ["rust", "cpp", "toml"].map(chars).concat();
+fn the_code_sections_never_select_one_file() {
+    let config = ["rust", "cpp", "toml", "make"].map(chars).concat();
     let repo = repo(row("toml"), &config);
     for path in ["src/lib.rs", "src/lib.c"] {
         repo.write(path, "// A \u{2014} dash.\n");
     }
+    repo.write("Makefile", "# A \u{2014} dash.\n");
     let output = repo.check();
     let said = stderr(&output);
     assert_eq!(code(&output), 1, "{said}");
     assert!(
         said.contains("Cargo.toml has 2 banned characters")
             && said.contains("src/lib.rs has 1 banned character")
-            && said.contains("src/lib.c has 1 banned character"),
+            && said.contains("src/lib.c has 1 banned character")
+            && said.contains("Makefile has 1 banned character"),
         "{said}"
     );
 }
@@ -540,6 +598,18 @@ fn a_path_named_alone_is_read_by_the_section_for_its_extension() {
             assert_eq!(run(&without, path).expect("findings"), 1, "{path}");
         }
     }
+}
+
+#[test]
+fn a_makefile_named_alone_is_not_read_as_markdown_when_no_section_reads_it() {
+    let without = toml(&chars("md")).expect("a config");
+    let said = findings(&without, "sub/GNUmakefile", "# We delve.\n")
+        .expect_err("no section reads it")
+        .to_string();
+    assert_eq!(
+        said,
+        "invalid setting in deslag.toml: no section reads files named GNUmakefile; add a [make] section to the config"
+    );
 }
 
 #[test]

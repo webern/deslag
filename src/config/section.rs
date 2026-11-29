@@ -81,6 +81,17 @@ fn off_schema(_: &mut SchemaGenerator) -> Schema {
     })
 }
 
+/// `items` as a list in prose: `a`, `a or b`, `a, b or c`.
+fn joined<S: AsRef<str>>(items: &[S]) -> String {
+    match items {
+        [init @ .., last] if !init.is_empty() => {
+            let init: Vec<&str> = init.iter().map(AsRef::as_ref).collect();
+            format!("{} or {}", init.join(", "), last.as_ref())
+        }
+        _ => items.iter().map(AsRef::as_ref).collect(),
+    }
+}
+
 /// What a section holds once read from the file, before its globs are compiled.
 pub(super) struct Parts {
     /// The patterns the file wrote, or `None` for `default_globs`.
@@ -92,6 +103,9 @@ pub(super) struct Parts {
     /// The extensions every pattern the file writes must end in, or `None` for any. `[md]` does
     /// not require an extension, as it never has: a config of an older release may select any file.
     pub(super) extensions: Option<&'static [&'static str]>,
+    /// The whole file names a pattern may name instead of ending in an extension, such as
+    /// `Makefile`. Empty for a section that reads files by extension alone.
+    pub(super) file_names: &'static [&'static str],
     /// What reads the files the section selects.
     pub(super) stack: Stack,
     /// The settings for every selected file that no override changes.
@@ -103,7 +117,8 @@ pub(super) struct Parts {
 }
 
 impl Parts {
-    /// Whether every pattern the file wrote ends in an extension the section reads.
+    /// Whether every pattern the file wrote ends in an extension the section reads, or names a file
+    /// it reads.
     fn check_globs(&self, name: &str, config_path: &str) -> Result<(), Error> {
         let (Some(extensions), Some(texts)) = (self.extensions, &self.globs) else {
             return Ok(());
@@ -112,23 +127,24 @@ impl Parts {
             extensions
                 .iter()
                 .any(|extension| text.ends_with(&format!(".{extension}")))
+                || self
+                    .file_names
+                    .iter()
+                    .any(|file_name| text.rsplit('/').next() == Some(file_name))
         };
         match texts.iter().find(|text| !ends(text)) {
             None => Ok(()),
             Some(text) => {
                 let dotted: Vec<String> = extensions.iter().map(|e| format!(".{e}")).collect();
-                let wanted = match dotted.as_slice() {
-                    [init @ .., last] if !init.is_empty() => {
-                        format!("{} or {last}", init.join(", "))
-                    }
-                    _ => dotted.concat(),
-                };
+                let mut wanted = format!("end in {}", joined(&dotted));
+                if !self.file_names.is_empty() {
+                    wanted.push_str(&format!(" or name {}", joined(self.file_names)));
+                }
                 Err(Error::Setting {
                     path: config_path.to_string(),
                     message: format!(
-                        "{name}.globs holds `{text}`, which does not end in {}; [{name}] reads \
-                         only those files",
-                        wanted
+                        "{name}.globs holds `{text}`, which does not {wanted}; [{name}] reads \
+                         only those files"
                     ),
                 })
             }
@@ -462,6 +478,7 @@ mod tests {
             exclude: Vec::new(),
             default_globs: &["*.md"],
             extensions: None,
+            file_names: &[],
             stack: Stack::new(Reader::Markdown {
                 fences: Fences::default(),
             }),

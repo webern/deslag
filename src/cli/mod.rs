@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{Args, CommandFactory, Parser, Subcommand, ValueEnum};
 
 use crate::version::{current_release, parse_release};
 
@@ -127,6 +127,18 @@ pub enum Topic {
     OutputSchema,
     /// Print what is new in this deslag since the release the config was last updated by
     Update(UpdateArgs),
+}
+
+/// The help `deslag instructions --help` prints, which the guide ends with so that an agent which
+/// runs the bare command learns what else it can print.
+pub fn instructions_help() -> String {
+    let mut cli = Cli::command();
+    // Built as parsing builds it, so the usage line names the command as it was invoked.
+    cli.build();
+    let instructions = cli
+        .find_subcommand_mut("instructions")
+        .expect("the command line has the instructions subcommand");
+    instructions.render_help().to_string()
 }
 
 /// Arguments to `deslag instructions update`.

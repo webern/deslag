@@ -19,7 +19,8 @@ const GUIDE: &str = include_str!("guide.md");
 /// The intro of the lints topic, placeholders and all.
 const LINTS: &str = include_str!("lints.md");
 
-/// The guide `deslag instructions` prints.
+/// The guide `deslag instructions` prints, which ends with the help of the command: the topics it
+/// can print in place of the guide.
 pub fn guide() -> String {
     let extensions = CONFIG_EXTENSIONS
         .iter()
@@ -27,11 +28,15 @@ pub fn guide() -> String {
         .collect::<Vec<_>>()
         .join(", ");
 
-    GUIDE
+    let mut text = GUIDE
         .replace("{version}", env!("CARGO_PKG_VERSION"))
         .replace("{schema_version}", &SCHEMA_VERSION.to_string())
         .replace("{config_extensions}", &extensions)
-        .replace("{config_stems}", &CANONICAL_CONFIG_STEMS.join("\n"))
+        .replace("{config_stems}", &CANONICAL_CONFIG_STEMS.join("\n"));
+    // A blank line, then the help, which ends with a line break of its own.
+    text.push('\n');
+    text.push_str(&crate::cli::instructions_help());
+    text
 }
 
 /// The lints topic `deslag instructions lints` prints: its intro, then a section per lint, in the

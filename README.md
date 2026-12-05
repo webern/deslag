@@ -15,8 +15,8 @@ From crates.io: `cargo install deslag`.
 
 ## Set up
 
-Tell your agent to run `deslag --help && deslag instructions`. It will explain everything the agent
-needs to know in order to onboard your repo.
+Tell your agent to run `deslag instructions`. It will explain everything the agent needs to know in
+order to onboard your repo, and it ends with the other topics it can print.
 
 `deslag instructions config-schema` prints the config schema.
 

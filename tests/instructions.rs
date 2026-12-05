@@ -84,6 +84,19 @@ fn instructions_prints_the_guide() {
     assert_eq!(stdout(&output), guide());
 }
 
+/// The guide ends with the help of the command, so an agent that runs `deslag instructions` alone
+/// learns the topics it can print in place of the guide.
+#[test]
+fn instructions_ends_with_the_help_of_the_command() {
+    let output = Repo::new().run(&["instructions"]);
+    assert_eq!(code(&output), 0);
+    assert_eq!(stderr(&output), "");
+    let help = Repo::new().run(&["instructions", "--help"]);
+    assert_eq!(code(&help), 0);
+    let (printed, help) = (stdout(&output), stdout(&help));
+    assert!(printed.ends_with(&help), "{printed}");
+}
+
 #[test]
 fn config_schema_prints_the_schema() {
     let output = Repo::new().run(&["instructions", "config-schema"]);

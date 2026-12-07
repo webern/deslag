@@ -297,6 +297,20 @@ close, the suffix of a literal, and the shebang and frontmatter at the top of a 
 Its number lexing is ported, as a modified adaptation under MIT: the functions `digits_end`,
 `number_end` and `exponent_end`, with the notice in that file.
 
+## Go
+
+- URL: https://github.com/golang/go, `src/go/parser/parser.go`, `src/go/ast/ast.go` and
+  `src/cmd/cgo/ast.go`
+- Licence: BSD-3-Clause
+- Copyright: "Copyright 2009 The Go Authors"
+- Studied at: release go1.24.7, read 2026-12-07
+
+Code was not ported. The scanner in `src/document/go.rs` is written afresh and follows three rules
+of the tools that ship with Go: which comment group `go/parser` makes the doc comment of a
+declaration, a spec or a field; which comment `go/ast` takes for a directive and leaves out of a doc
+comment's text; and which comment cgo reads as the C preamble of an `import "C"`. It was checked
+against `go/parser` on the standard library of that release.
+
 ## rustdoc
 
 - URL: https://github.com/rust-lang/rust, `compiler/rustc_resolve/src/rustdoc.rs` and

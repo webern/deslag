@@ -20,6 +20,8 @@ mod cpp_regions;
 mod edit;
 mod fence;
 pub(crate) mod frontmatter;
+mod go;
+mod go_regions;
 mod lift;
 mod make_regions;
 mod map;

@@ -22,7 +22,7 @@ use super::region_build::line_start;
 use super::skip::List;
 use super::{
     Block, BlockKind, Body, Document, Fences, Language, Piece, Reader, Stack, Surface, cpp_regions,
-    make_regions, markdown, python_regions, rust_regions, toml_regions, yaml_regions,
+    go_regions, make_regions, markdown, python_regions, rust_regions, toml_regions, yaml_regions,
 };
 
 /// Reads `source` as Markdown, and the comments of the fences `fences` asks for.
@@ -74,6 +74,8 @@ impl Language {
             "yaml" | "yml" => Some(Language::Yaml),
             // `[md]` cannot name Python, so no config reads a fence of it.
             "python" | "py" => Some(Language::Python),
+            // As with YAML, only a `Fences` that lists Go reads one.
+            "go" | "golang" => Some(Language::Go),
             _ => None,
         }
     }
@@ -124,6 +126,13 @@ impl Language {
                 };
                 let lists = |surface| List::new(Language::Python, reader.markup(surface));
                 python_regions::regions(text, surfaces, lists)
+            }
+            Language::Go => {
+                let reader = Reader::Go {
+                    surfaces: surfaces_of,
+                };
+                let lists = |surface| List::new(Language::Go, reader.markup(surface));
+                go_regions::regions(text, surfaces, lists)
             }
         }
     }
@@ -323,7 +332,7 @@ mod tests {
 
     #[test]
     fn the_info_string_names_a_language_by_its_first_word() {
-        use Language::{Cpp, Python, Rust, Toml, Yaml};
+        use Language::{Cpp, Go, Python, Rust, Toml, Yaml};
         for (info, language) in [
             ("rust", Some(Rust)),
             ("Rust", Some(Rust)),
@@ -365,6 +374,10 @@ mod tests {
             ("python", Some(Python)),
             ("py", Some(Python)),
             ("pythonx", None),
+            ("go", Some(Go)),
+            ("golang", Some(Go)),
+            ("Go", Some(Go)),
+            ("gox", None),
         ] {
             assert_eq!(Language::named(info), language, "{info:?}");
         }

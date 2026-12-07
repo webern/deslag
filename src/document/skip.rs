@@ -50,6 +50,8 @@ struct SkipFile {
     yaml: Table,
     #[serde(default)]
     python: Table,
+    #[serde(default)]
+    go: Table,
 }
 
 #[derive(Debug, Deserialize)]
@@ -105,6 +107,9 @@ impl SkipFile {
             &file.python.lines,
             &file.python.separators,
             &file.python.directives,
+            &file.go.lines,
+            &file.go.separators,
+            &file.go.directives,
         ];
         if lists.iter().any(|list| list.iter().any(String::is_empty)) {
             return Err("an entry is empty".to_string());
@@ -120,7 +125,8 @@ impl SkipFile {
             .chain(&file.toml.directives)
             .chain(&file.make.directives)
             .chain(&file.yaml.directives)
-            .chain(&file.python.directives);
+            .chain(&file.python.directives)
+            .chain(&file.go.directives);
         if let Some(label) = directives
             .into_iter()
             .find(|name| LABELS.contains(&name.as_str()))
@@ -172,6 +178,7 @@ impl List {
             Language::Make => &file.make,
             Language::Yaml => &file.yaml,
             Language::Python => &file.python,
+            Language::Go => &file.go,
         };
         List {
             file,
@@ -326,7 +333,7 @@ mod tests {
         assert!(!file.licence.holds.is_empty() && !file.markers.holds.is_empty());
         assert!(!file.cpp.directives.is_empty() && file.rust.directives.is_empty());
         assert!(file.toml.directives.is_empty());
-        assert!(file.yaml.directives.is_empty());
+        assert!(file.yaml.directives.is_empty() && file.go.directives.is_empty());
     }
 
     #[test]
@@ -536,6 +543,7 @@ mod tests {
             make: Table::default(),
             yaml: Table::default(),
             python: Table::default(),
+            go: Table::default(),
         });
         List {
             file,

@@ -718,7 +718,7 @@ class StartTests(unittest.TestCase):
             model.meta["deslag_version"] = 10
             brill.check_version(model, old)  # the same version passes
             learner.tag_file(brill, model, tokens, os.path.join(d, "o.conllu"), old)
-            # A model with another start has no version to keep.
+            # A model with another start does not have a version to keep.
             brill.check_version(brill.train(toy(), 1, cap=2), old)
 
     def test_the_trainer_records_the_version_the_readings_are_of(self):
@@ -1001,8 +1001,9 @@ def exam_binary():
 
 
 def write_empty_seen(conllu_path):
-    """Has `deslag-gold seen --empty` write the sidecar beside a silver split that names no word:
-    the exam refuses a silver file without one. The tool, beside deslag-exam, owns the format."""
+    """Has `deslag-gold seen --empty` write the sidecar beside a silver split that does not name a
+    word: the exam refuses a silver file without one. The tool, beside deslag-exam, owns the
+    format."""
     gold = os.path.join(os.path.dirname(exam_binary()), "deslag-gold")
     if not os.path.isfile(gold):
         raise RuntimeError(f"{gold} is not built; `make test-python` builds it beside deslag-exam")
@@ -1438,7 +1439,7 @@ class WeightsFileTests(unittest.TestCase):
         probes = [probe_sentence("to"), probe_sentence("the"), probe_sentence("the", "fast"),
                   probe_sentence("a", "unseenword")]
         for probe in probes:
-            # The file holds no Score mapping, so a score differs; the decision does not.
+            # The file does not hold a Score mapping, so a score differs; the decision does not.
             kinds = lambda m: [(t.upos, t.conf, t.kept) for t in shaped.tag(m, probe, probe)]
             self.assertEqual(kinds(model), kinds(back))
         self.assertEqual(text, weights.export_text(back, SHA), "writing it again changes nothing")

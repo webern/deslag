@@ -294,7 +294,7 @@ class Base(unittest.TestCase):
         os.environ[guard.ROOT_VARIABLE] = self.label_root
         os.environ[ledger.STATE_VARIABLE] = self.state
         self.addCleanup(self.restore_environment)
-        # What the Make target would write for the gold: here, the fixture's own skeleton.
+        # What the Make target would write for the gold: here, the fixture's skeleton.
         self.saved_generator = guard.GENERATOR
         self.addCleanup(setattr, guard, "GENERATOR", guard.GENERATOR)
         guard.GENERATOR = lambda name: skeleton().replace("= dev", f"= {name}").encode()
@@ -1962,7 +1962,8 @@ class AutoResumeTests(Base):
         path = os.path.join(self.dir, "raw", "two", "r1", "batch-01.meta.json")
         meta = json.loads(label.read(path))
         self.assertEqual(len(meta["request_sha256"]), 64)
-        # Made by a version that saved no hash: not known to be for this request, so asked again.
+        # Made by a version that did not save a hash: not known to be for this request, so asked
+        # again.
         del meta["request_sha256"]
         label.write(path, json.dumps(meta))
         again = FakeTransport(answer_all)
@@ -2009,7 +2010,7 @@ class AutoResumeTests(Base):
 
 
 class RoundThreeTests(Base):
-    """Smoke runs, a run's own record, the adjudicator's scope, crashes between files, refused
+    """Smoke runs, a run's record, the adjudicator's scope, crashes between files, refused
     replies that are not paid for twice, and the endpoints a model may fall back to."""
 
     def runner(self, transport, **more):
@@ -2497,7 +2498,7 @@ class RoundThreeTests(Base):
             self.command(FakeTransport(answer_all, WIDE_LISTING), "--voter", "one", "--endpoint", "alt2/bf16", config=config)
         with self.assertRaisesRegex(label.ConfigError, "exactly one --voter"):
             self.command(FakeTransport(answer_all, WIDE_LISTING), "--endpoint", "alt/fp8", config=config)
-        # The model's own pin is accepted by name.
+        # The model's pin is accepted by name.
         code, _, _ = self.command(FakeTransport(answer_all, WIDE_LISTING), "--voter", "one", "--endpoint", "host/fp8", config=config)
         self.assertEqual(code, 0)
 
@@ -2558,7 +2559,7 @@ class RoundThreeTests(Base):
         record = json.loads(label.read(self.run_json("two", "r1")))
         self.assertEqual(record["cut_off"], {"calls": 2, "alone": ["d2"]})
         self.assertTrue(any("1 sentences were cut off even alone and abstain" in line for line in self.said))
-        # A rerun of the complete run pays for nothing; naming it asks nothing either.
+        # A rerun of the complete run pays for nothing; naming it does not ask anything either.
         again = FakeTransport(answer_all)
         self.runner(again, config=tolerant()).tag("two", resume="r1")
         self.assertEqual(again.posts, [])
@@ -3324,7 +3325,7 @@ class SettledTests(Base):
         other = self.runner(FakeTransport(answer_all), gold=gold, config=self.other_adjudicator())
         with self.assertRaisesRegex(label.GoldError, "answers were given by the adjudicator judge"):
             other.judge("merge-c", [("one", False), ("two", False), ("spacy", True)], settle_from="merge")
-        # A log that names no run says nothing about who answered, and is not settled from.
+        # A log that does not name a run says nothing about who answered, and is not settled from.
         label.write(os.path.join(self.dir, "merge", "adjudicated.tsv"), "item\tanswer\nd1.2\tN.p\n")
         with self.assertRaisesRegex(label.GoldError, "none that it records"):
             runner.judge("merge-d", [("one", False), ("two", False), ("spacy", True)], settle_from="merge")
@@ -3615,7 +3616,8 @@ class OutsideTaggerTests(Base):
 
 class LicenceTests(Base):
     """Each run records the licence of what made it, the date that licence was read, and the sha256 of
-    the voters.json it started with; no run starts for a model whose licence has no date."""
+    the voters.json it started with; no run starts for a model whose licence does not have a
+    date."""
 
     def setUp(self):
         super().setUp()
@@ -3771,8 +3773,9 @@ class LicenceTests(Base):
 
 
 class RoundFourTests(Base):
-    """What the fourth audit asked for: a limit on failure, endpoint switching only for the endpoint's
-    own failures, three voters, a safe `--settle-from`, statuses, a shared state directory."""
+    """What the fourth audit asked for: a limit on failure, endpoint switching only for the
+    endpoint's failures, three voters, a safe `--settle-from`, statuses, a shared state
+    directory."""
 
     def runner(self, transport, config=None, **more):
         config = copy.deepcopy(config or CONFIG)
@@ -3828,7 +3831,7 @@ class RoundFourTests(Base):
         self.assertTrue(record["failed"])
         self.assertNotIn("complete", record)
         self.assertEqual(self.statuses(), [("r1", "failed")])
-        # Nothing continues it, it does not hide a rerun, and a merge takes no tags from it.
+        # Nothing continues it, it does not hide a rerun, and a merge does not take tags from it.
         runner = self.runner(None)
         self.assertIsNone(runner.incomplete_run("two"))
         self.assertIsNone(runner.complete_run("two"))
@@ -4242,7 +4245,7 @@ class RoundFourTests(Base):
         for number in range(1, 6):
             mine._append(id=f"c-{number}", state="settled", run=f"r{number}", role="voter", name="n",
                          cost_usd="1.00000000")
-        # Another checkout opens the state directory first: it has spent nothing, and runs r1.
+        # Another checkout opens the state directory first: it has not spent any money, and runs r1.
         first = ledger.open_ledger(other)
         self.assertEqual(first.new_run(), "r1")
         self.assertAlmostEqual(first.total(), 0.0)
@@ -4514,7 +4517,7 @@ class RoundFourTests(Base):
         self.assertTrue(transport.posts, "a new run, not the complete one at the other endpoint")
         self.assertEqual([(r["endpoint"], r["status"]) for r in self.runs_rows()],
                          [("host/fp8", "complete"), ("alt/fp8", "complete")])
-        # Asking for the endpoint it is complete at again changes nothing.
+        # Asking for the endpoint it is complete at again does not change anything.
         again = FakeTransport(answer_all, WIDE_LISTING)
         self.command(again, "--voter", "one", "--endpoint", "alt/fp8", config=config)
         self.assertEqual(again.posts, [])
@@ -4764,7 +4767,8 @@ class HandoffTests(Base):
         with self.assertRaisesRegex(openrouter.ApiError, "agent.json"):
             self.pass_()
         self.assertAlmostEqual(self.ledger().total(), self.spent)
-        # With the record, the first round settles d1.2, d2.3 has no good answer, and a retry round is asked.
+        # With the record, the first round settles d1.2, d2.3 does not have a good answer, and a
+        # retry round is asked.
         self.write_agent()
         with self.assertRaisesRegex(label.HandoffWait, "waiting on 1 handoff replies") as caught:
             self.pass_()
@@ -5634,7 +5638,8 @@ class ConfinementTests(Base):
         waiting_part(1)
         self.assertEqual(self.probe(), 0)
         lock_path = os.path.join(self.label_root, "silver", label.PARTS_LOCK)
-        # A round that keeps no reply does not count, and writes no agent into the lock.
+        # A round that does not keep a reply does not count, and does not write an agent into the
+        # lock.
         self.fake(no_reply=True)
         self.assertEqual(self.handoff_run(), label.EXIT_HANDOFF, self.out)
         self.assertNotIn("agent", json.loads(label.read(lock_path)))
@@ -6178,7 +6183,7 @@ class EndToEndTests(Base):
 
 class SilverPartScriptTests(unittest.TestCase):
     """`silver-part.sh` run over a stand-in `label.py`, `voters.json` and `spacy.sh` in a temporary
-    folder, so it needs no key, no network and no model."""
+    folder, so it does not need a key, a network or a model."""
 
     def setUp(self):
         self.root = os.path.realpath(tempfile.mkdtemp())

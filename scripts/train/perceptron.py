@@ -4,7 +4,7 @@ tokens. Standard library only.
 The structure follows Matthew Honnibal's textblob-aptagger (MIT; see ACKNOWLEDGEMENTS.md): one
 weight per feature and tag, a score per tag that is the sum of the weights of the features present,
 the highest score wins, and on a wrong guess the right tag's weights go up by 1 and the guess's go
-down by 1. The tags of the two previous tokens are features, taken from the learner's own guesses,
+down by 1. The tags of the two previous tokens are features, taken from the learner's guesses,
 in training as in tagging. The final weights are the average over every step.
 
 Weights are integers while training, so the average is kept as the undivided total of every

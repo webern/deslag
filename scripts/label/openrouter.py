@@ -145,9 +145,9 @@ def listed_quantization(listing, tag):
 def pinned_endpoint(listing, config, at_least=None):
     """The endpoint of `listing` (the models/<id>/endpoints JSON) that `config` pins, checked.
 
-    Raises ListingMismatch (an ApiError) when the listing has no such endpoint, when its quantisation
+    Raises ListingMismatch (an ApiError) when the listing does not have such an endpoint, when its quantisation
     is not one the config allows, or when it does not support a parameter the body will send. With
-    `at_least`, a quantisation, the endpoint's must be that or a more precise one, and the config's own
+    `at_least`, a quantisation, the endpoint's must be that or a more precise one, and the config's
     `quantizations` is not looked at: this is how an alternative endpoint of a model with no
     `quantizations` is checked (mistral, claude); one with them holds every endpoint to them, the
     pin and the alternatives alike. A floor that is not a known quantisation (`unknown`, say) asks for
@@ -227,7 +227,7 @@ class Reply:
 
 def parse_reply(response):
     """A Reply from a chat completion's JSON. Its cost is the usage's own, and None when the reply
-    gives none, which the ledger books at the call's worst case."""
+    does not give one, which the ledger books at the call's worst case."""
     if "error" in response and not response.get("choices"):
         raise ProviderRefused("the API answered with an error in place of a completion")
     choices = response.get("choices") or []
@@ -249,7 +249,7 @@ def parse_reply(response):
 def check_provider(reply, endpoint, model=None):
     """Raises ProviderMismatch unless the reply came from the provider of the pinned endpoint and,
     with `model`, from that model: its name, or the name with a version after a `-` or `:`, as the
-    API names a dated model. A reply that names no model cannot be checked and is refused."""
+    API names a dated model. A reply that does not name a model cannot be checked and is refused."""
     check_names(reply.provider, reply.model, endpoint, model)
 
 
@@ -266,7 +266,7 @@ def check_names(provider, reply_model, endpoint, model=None):
 
 
 class _Refuse(urllib.request.HTTPRedirectHandler):
-    """Follows no redirect: urllib would send the same headers, the key's among them, to wherever the
+    """Does not follow a redirect: urllib would send the same headers, the key's among them, to wherever the
     reply points."""
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):

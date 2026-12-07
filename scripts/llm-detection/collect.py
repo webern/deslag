@@ -4,8 +4,8 @@ sorted by who wrote it, as far as the history of each file can tell.
 
 This is a maintenance tool, run by hand when the corpus is rebuilt or grown. The build never runs
 it, and CI runs only `batch`, which builds a batch from a manifest of sources.
-It uses nothing outside the Python standard library and git. The /deslag-build-doctrine skill says
-why it is Python rather than bash.
+It does not use anything outside the Python standard library and git. The /deslag-build-doctrine
+skill says why it is Python rather than bash.
 
     collect.py discover --work DIR [--only RE] find candidate repositories, with each sampler
     collect.py harvest  --work DIR [--jobs N] [--limit N] [--deadline T]
@@ -44,8 +44,9 @@ How a file is classified, from the history of the file up to the commit it is qu
   not moved from an older file, and not cut off by a shallow clone.
 - mixed: at least one commit is a person's from before CUTOFF, and at least one an agent's.
 
-A dataset source (`kind: dataset` in a manifest) has no history to read: its texts are `llm` on the
-"publisher-declared model" basis, which `DatasetSource` explains and sidecar version 4 records.
+A dataset source (`kind: dataset` in a manifest) does not have a history to read: its texts are
+`llm` on the "publisher-declared model" basis, which `DatasetSource` explains and sidecar version 4
+records.
 
 A commit is an agent's when it carries a mark in MARKS that counts, in the place the tool writes
 it, and is not a squash. A GitHub squash-merge, whose subject ends in "(#N)", is one only when
@@ -196,7 +197,7 @@ OUTSIDE_TERMS = {
         r"|\bno harm:"),
     "a rider on the MIT licence": r"additional rider|\brider controls\b",
     "a request not to copy": r"please do not (?:duplicate|copy)",
-    # A text that says part of the tree is not under it, or is not a licence at all.
+    # A text that says part of the tree is not under it, or is not a licence.
     CARVE_OUT: (
         r"\b(?:does|do) not (?:cover|extend to)\b|\bnot covered by (?:this|the)\b"
         r"|\bcarve-?out\b|\b(?:mit|bsd|isc|apache|this) licen[sc]e (?:below |above )?applies only to\b"
@@ -222,7 +223,7 @@ MIT_NOTICE = "the above copyright notice and this permission notice shall be inc
 def normalise_license_text(text: str) -> str:
     """A licence text as `classify_license_text` reads it: a licence quoted in a Markdown
     blockquote is the same licence, curly quotes are the same quotes, and white space and case
-    carry nothing."""
+    do not matter."""
     text = re.sub(r"(?m)^[ \t]*(?:>[ \t]*)+", "", text)
     text = text.replace("“", '"').replace("”", '"').replace("’", "'")
     return re.sub(r"\s+", " ", text).lower()
@@ -351,7 +352,7 @@ class Scope:
 
 @dataclass(frozen=True)
 class LicenseTerms:
-    """What a licence file says: `accepted`, the accepted licences of the project's own text;
+    """What a licence file says: `accepted`, the accepted licences of the project's text;
     `whole`, outside terms for the whole tree, or for a part the text does not place; `scoped`,
     outside terms the text places; `unrecognised`, an MIT-like grant that is neither MIT nor
     MIT-0; and `notices`, a file that only lists the licences of others."""
@@ -393,7 +394,7 @@ def license_terms(text: str, source: str = "") -> LicenseTerms:
         heading = len(block) <= 160 and raw.strip().count("\n") <= 3 and (
             raw.lstrip().startswith("#") or not re.search(r"[.!?]\s*$", block)
         )
-        # A section of notices follows the project's own licence, which must come first.
+        # A section of notices follows the project's licence, which must come first.
         if (own_until == len(blocks) and heading and SECTION_HEAD.search(block)
                 and accepted_licenses("\n\n".join(blocks[:i]))):
             own_until = i
@@ -427,7 +428,8 @@ def license_terms(text: str, source: str = "") -> LicenseTerms:
                 whole += names
             elif (names == [CARVE_OUT] and DATA_KINDS.search(sentence)
                   and not PROSE_KINDS.search(sentence)):
-                # Data is not prose, so a fixture is not under a term for data: it names no path.
+                # Data is not prose, so a fixture is not under a term for data: it does not name
+                # a path.
                 scoped.append(Scope(tuple(names), (), False))
             elif WHOLE_TREE.search(sentence + " " + before):
                 whole += names
@@ -468,7 +470,7 @@ def classify_license_text(text: str) -> str | None:
     `OR` as `combine_licenses` joins the licences of several files. A text that holds any
     licence outside the accepted ones, or a term that adds a condition to an accepted one, is
     None, even when it also holds an accepted one: a fixture that may be under terms the corpus
-    does not accept is not quoted. `license_for_path` is for a fixture's own path, which a text
+    does not accept is not quoted. `license_for_path` is for a fixture's path, which a text
     may put outside the terms that are for part of the tree. A text that is none of them, or
     merely resembles one, is None."""
     return license_for_path(license_terms(text), None) or None
@@ -476,9 +478,9 @@ def classify_license_text(text: str) -> str | None:
 
 def combine_licenses(found: list[str | None]) -> str | None:
     """The licence of a repository from its licence files, or None if any is unacceptable: a
-    licence file that cannot be classified might restrict the others. A file's own `A OR B` is
+    licence file that cannot be classified might restrict the others. A file's `A OR B` is
     split, so that the licences of all the files come out once each, and a file that says
-    nothing of the project's own, "", adds none."""
+    nothing of the project's own, "", does not add a licence."""
     if not found or any(f is None for f in found):
         return None
     parts = {part for f in found for part in f.split(" OR ") if part}
@@ -667,8 +669,8 @@ def is_squash(message: str) -> bool:
     return any(lines) and all(TRAILER_LINE.fullmatch(line) for line in lines if line)
 
 
-# GitHub ends the subject of a squash-merge with its pull request's number. Its message may keep
-# none of the squash shapes above, so git cannot tell it from a commit of one's own.
+# GitHub ends the subject of a squash-merge with its pull request's number. Its message may not keep
+# any of the squash shapes above, so git cannot tell it from a commit of one's own.
 SQUASH_MERGE = re.compile(r"\(#(\d+)\)$")
 
 
@@ -759,7 +761,7 @@ def read_commit(sha: str, author: str, email: str, date: str, committer: str, ce
         message = message[:MAX_MESSAGE // 2] + "\n\n" + message[-MAX_MESSAGE // 2:]
     marks = marks_of(f"{author} <{email}>", f"{committer} <{cemail}>", message)
     counts = any(mark.counts for mark, _ in marks)
-    # An agent's own bot account is an agent, not a bot.
+    # An agent's bot account is an agent, not a bot.
     bot = is_bot(author, email) and not counts
     squash = is_squash(message)
     merged = SQUASH_MERGE.search(message.strip().partition("\n")[0].strip())
@@ -785,10 +787,10 @@ def neither(commit: Commit) -> str:
 
 def label_history(hist: list[Commit], truncated: bool = False,
                   moved: str | None = None) -> tuple[str, str]:
-    """The label the history of a file supports, and why; "unknown", and why, when it supports
-    none. `hist` is newest first, back to the commit that added the file.
+    """The label the history of a file supports, and why; "unknown", and why, when it does not
+    support one. `hist` is newest first, back to the commit that added the file.
 
-    - human: every commit is a person's from before the cutoff, with no mark at all.
+    - human: every commit is a person's from before the cutoff, with no mark.
     - llm: every commit is an agent's, and the file's text is no older than its history.
     - mixed: at least one commit is a person's from before the cutoff, and one an agent's.
 
@@ -842,7 +844,7 @@ MAX_MOVE_CHECK = 200
 def moved_from(repo: Path, sha: str, path: str, deleted: list[str]) -> str | None:
     """Why the text of `path` may be older than commit `sha`, which added it: the commit also
     deleted a Markdown file of the same name, or one git's rename detection pairs with it, so
-    the text was moved and perhaps edited. None when it deleted none such."""
+    the text was moved and perhaps edited. None when it did not delete one."""
     name = path.rsplit("/", 1)[-1].lower()
     same = [d for d in deleted if d.rsplit("/", 1)[-1].lower() == name]
     if same:
@@ -1120,7 +1122,7 @@ def github_login() -> bool:
 
 
 def github_get(path: str, pacer: Pacer):
-    """GitHub's answer to GET `path`, asked with gh, or None when it has no such thing. Waits out
+    """GitHub's answer to GET `path`, asked with gh, or None when it does not have it. Waits out
     a rate limit, tries a server error again, and raises GitHubError on any other failure."""
     problem = ""
     for attempt in range(5):
@@ -1373,7 +1375,7 @@ TOPICS = (
     "ocaml fsharp julia r fortran cobol perl ruby php lua zig nim crystal dart kotlin scala swift"
 ).split()
 
-# Topics outside software, for prose in other registers than a repository's own docs: books,
+# Topics outside software, for prose in other registers than a repository's docs: books,
 # guides, lists, notes, course material. They are `human` like any other, tagged by `found_by`.
 REGISTER_TOPICS = (
     "book books ebook textbook handbook guide guides course course-materials lecture-notes "
@@ -1527,7 +1529,7 @@ def add_repo_url(url: str | None, tag: str, add: Callable) -> None:
 def sample_crates(step: Callable, add: Callable, args: argparse.Namespace) -> None:
     def fn() -> None:
         # Pages spread across the download ranking, so famous and obscure crates both appear.
-        # crates.io answers no page past about 200 of these.
+        # crates.io does not answer a page past about 200 of these.
         for page in list(range(1, 6)) + list(range(20, 200, 7)):
             data = json.loads(http_get(
                 f"https://crates.io/api/v1/crates?sort=downloads&per_page=100&page={page}"))
@@ -1966,7 +1968,7 @@ class Licences:
         for d in nearer:
             if d not in self.known:
                 self.known[d] = license_files_terms(self.repo, self.files, self.by_dir[d])
-        # A path a nested licence file names is from the file's own directory.
+        # A path a nested licence file names is from the licence file's directory.
         found = [license_at(self.known[d], path[len(d) + 1:]) for d in nearer]
         if not all(accepted_license(license_id) for license_id in found):
             return None
@@ -2064,7 +2066,7 @@ def clone_candidate(c: Candidate, clone: Path, meta: dict | None) -> str:
             run(f"--shallow-since={SHALLOW_SINCE}")
             return f"since {SHALLOW_SINCE}"
         except subprocess.CalledProcessError as error:
-            # A repository with no commit since SHALLOW_SINCE has no shallow clone to give.
+            # A repository with no commit since SHALLOW_SINCE does not have a shallow clone to give.
             if GONE.search(error.stderr.decode(errors="replace")):
                 raise
             run()
@@ -2228,7 +2230,8 @@ def harvest_clone(c: Candidate, clone: Path, work: Path, result: dict, cap: int,
         return p.proven
 
     def moved(p: Pick) -> bool:
-        """Whether an `llm` file's text may be older than its history, and so has no label."""
+        """Whether an `llm` file's text may be older than its history, and so does not have a
+        label."""
         if p.label != "llm":
             return False
         why = (moved_from(clone, p.walk.added, p.path, p.walk.deleted) if p.walk.added
@@ -2629,7 +2632,7 @@ def select(args: argparse.Namespace) -> None:
     rest, and is filled up to --per-category from the big tier, at most MAX_BYTES a file and
     MAX_PER_REPO from one repository. --replace samples each category afresh. Fixtures and
     sidecars are copied byte for byte, so an unchanged tier leaves the tree as it is; --check
-    changes nothing and fails if a run would."""
+    does not change a file and fails if a run would."""
     corpus, out = Path(args.corpus), Path(args.out)
     _, live = live_fixtures(corpus)
     core = core_digests()
@@ -3058,9 +3061,9 @@ def recheck(args: argparse.Namespace) -> None:
 
     Resumable: the evidence for each repository is kept in DIR/evidence/, and one that failed
     for any other reason is tried again on the next run; GitHub's answers are kept in DIR/pulls/.
-    Once every repository is done, a run clones nothing and asks GitHub only what it has not
-    answered, so a change to the rules is checked again in moments. The verdicts are written to DIR/verdicts.jsonl on every run;
-    exclude.jsonl only once every repository is done."""
+    Once every repository is done, a run does not clone a repository and asks GitHub only what it
+    has not answered, so a change to the rules is checked again in moments. The verdicts are
+    written to DIR/verdicts.jsonl on every run; exclude.jsonl only once every repository is done."""
     corpus = Path(args.corpus)
     work = Path(args.work)
     evidence_dir = work / "evidence"
@@ -3068,7 +3071,7 @@ def recheck(args: argparse.Namespace) -> None:
     _, live = live_fixtures(corpus)
     by_repo: dict[tuple[str, str], list[dict]] = {}
     for row in live.values():
-        # A declared fixture has no history to derive its label from again.
+        # A declared fixture does not have a history to derive its label from again.
         if row.get("basis") != DECLARED:
             by_repo.setdefault((row["host"], row["repo"]), []).append(row)
     repos = sorted(by_repo)
@@ -3206,7 +3209,7 @@ def pack(args: argparse.Namespace) -> None:
     entries: list[dict] = []
     copies: list[tuple[Path, str]] = []
     earlier: list[tuple[str, dict, dict]] = []
-    # What this batch adds, so that it adds nothing twice and names no two fixtures alike.
+    # What this batch adds, so that it does not add a fixture twice or name two fixtures alike.
     added: set = set()
     held = 0
     for label in LABELS:
@@ -3353,7 +3356,7 @@ class Source:
 class GitSource(Source):
     """A repository on a forge: its `host` and `repo`, and optionally `clone_url`, `found_by`
     and a `head` to harvest at. `resolve` takes the default branch's tip for a missing `head`
-    and, for GitHub, asks GraphQL for `meta` with the token `gh` holds, which a workflow's own
+    and, for GitHub, asks GraphQL for `meta` with the token `gh` holds, which a workflow's
     token is. `stars` and `kept` are filled in from what GitHub said and what the harvest kept."""
 
     kind = "git"

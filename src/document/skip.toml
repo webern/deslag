@@ -85,3 +85,24 @@ directives = [
   "clang-format off",
   "clang-format on",
 ]
+
+[python]
+# A line that holds one of these anywhere in it is not prose, all of it. They are what linters,
+# type checkers, formatters and coverage read in a comment, the editors' lines that `[cpp]` has
+# too, and the prompt of a doctest in a docstring, whose line is code.
+lines = [
+  "-*-",
+  "vim: set ",
+  "noqa",
+  "type: ignore",
+  "pyright: ",
+  "pylint: ",
+  "mypy: ",
+  "fmt: off",
+  "fmt: on",
+  "fmt: skip",
+  "isort: ",
+  "pragma: no ",
+  "nosec",
+  ">>> ",
+]

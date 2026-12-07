@@ -156,8 +156,8 @@ def read(model, reading):
 
 
 def unknown(model, reading, i, norm):
-    """Whether the word is one the learner has no say on: not in the training files, and in the
-    hybrid shape not known to deslag either."""
+    """Whether the word is one the learner does not have a say on: not in the training files, and
+    in the hybrid shape not known to deslag either."""
     return norm not in model.vocab_set and (not model.hybrid or reading.conf[i] == "Unknown")
 
 

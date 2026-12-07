@@ -159,3 +159,33 @@ message = "{path} ends in a denial"
 [[yaml.overrides]]
 exclude = []
 globs = ["/tools/**"]
+
+[[python.allow]]
+path = "a.py"
+lint = "not_at_all"
+quote = "It does not parse at all."
+reason = "A frozen config sets every setting."
+
+[[python.allow]]
+path = "a.py"
+lint = "banned_chars"
+line = "# One. Two."
+reason = "A frozen config sets every setting."
+
+[python.lints.banned_chars.ban]
+" " = "use a plain space"
+
+[python.lints.not_at_all]
+
+[python.lints.verbs_nothing]
+message = "{path} hides the noun"
+
+[python.lints.possessive_own]
+message = "{path} pads a possessive"
+
+[python.lints.denial_tail]
+message = "{path} ends in a denial"
+
+[[python.overrides]]
+exclude = []
+globs = ["/tools/**"]

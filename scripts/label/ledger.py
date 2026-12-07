@@ -10,17 +10,17 @@ far, settled and reserved. The check and the append are one step under an exclus
 two processes cannot both pass a cap that has room for one. After the call the row is settled: a
 second row with the same `id` and the cost the call reported, which replaces the reservation. A
 call that fails, times out or is killed never settles, and stays booked at its worst case, as does
-a reply that reports no usage. The total counts the last row of each `id`.
+a reply that does not report usage. The total counts the last row of each `id`.
 
 `--max-usd` is checked against that total and not against what one invocation has spent, so a run
-that is started again after a stop cannot spend the cap twice. The check needs no history: an empty
+that is started again after a stop cannot spend the cap twice. The check does not need history: an empty
 ledger has a total of zero and the first call is held to the cap like any other.
 
 Run ids come from here too, under the same lock, so no two runs of any sample, draw or checkout
 share one. Whenever a checkout opens the state directory, the rows of its `.label/ledger.tsv` that the
 state ledger lacks are merged in, keyed by call id, so the state ledger holds everything every
 checkout that ever opened it has spent, whichever opened it first; and a new run id is above the
-highest in the state ledger, in the checkout's own ledger, in every `runs.tsv` under its `.label/`
+highest in the state ledger, in the checkout's ledger, in every `runs.tsv` under its `.label/`
 and in every `raw/<name>/rN` folder there. The directory also has a random `state_id`, written once
 and put on every run, so that a run id and a state id are unique together: two state directories
 that were never joined may both have an `r5`, but not under one `state_id`.
@@ -60,7 +60,7 @@ def state_dir():
 
 
 def open_ledger(label_root, state=None):
-    """The ledger of the state directory, with the checkout's own `.label/ledger.tsv` and run ids
+    """The ledger of the state directory, with the checkout's `.label/ledger.tsv` and run ids
     taken into it (see [Ledger.import_checkout]), on every open."""
     ledger = Ledger(state or state_dir(), label_root)
     ledger.import_checkout(label_root)
@@ -203,7 +203,7 @@ class Ledger:
 
     def settle(self, ident, cost, **fields):
         """Replaces the reservation `ident` with what the call cost. With no cost, as when the reply
-        reported no usage, the reservation's worst case stands."""
+        did not report usage, the reservation's worst case stands."""
         with self._locked():
             base = self.booked()[ident]
             cost = base["cost_usd"] if cost is None else dollars(cost)
@@ -247,7 +247,7 @@ class Ledger:
         again, or from another checkout, changes nothing more, and what a checkout spent before
         another opened the state directory first still counts against the cap. The next run id is
         then above every run the checkout has a record of (see [highest_in_checkout]), by a row
-        that says so if the ledger's own highest is lower. Nothing is written when there is nothing
+        that says so if the state ledger's highest is lower. Nothing is written when there is nothing
         to take, and the checkout's file is never changed."""
         with self._locked():
             self._ensure_state_id()
@@ -289,8 +289,8 @@ class Ledger:
             return run
 
     def book_free(self, **fields):
-        """Books a call that costs nothing, and meters nothing: a row settled at cost 0, with no cap
-        check. For a call made by a person's own harness, whose cost is not this ledger's."""
+        """Books a call that does not cost anything or meter anything: a row settled at cost 0, with no cap
+        check. For a call made by a person's harness, whose cost is not this ledger's."""
         with self._locked():
             ident = f"c-{uuid.uuid4().hex[:16]}"
             self._append(id=ident, state="settled", cost_usd="0.00000000", **fields)

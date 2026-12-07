@@ -17,7 +17,8 @@ START = ("-START2-", "-START-")
 END = ("-END-", "-END2-")
 
 # What a learner knows of a token when it tags it: the sentence, prepared once; the token's place
-# in it; and the tags chosen for the two tokens before it (the learner's own choices, in tagging).
+# in it; and the tags chosen for the two tokens before it (the learner's choices, not the gold, in
+# tagging).
 Context = namedtuple("Context", "sentence i tag1 tag2")
 
 

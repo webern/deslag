@@ -302,7 +302,7 @@ class MultiLicenceTests(unittest.TestCase):
                          "Apache-2.0 OR MIT")
 
     def test_a_licence_with_notices_for_other_accepted_licences_names_all_of_them(self):
-        # A project's own licence, and the licence of a part it took from another project.
+        # A project's licence, and the licence of a part it took from another project.
         text = APACHE + "\nThe protobuf library is licensed as follows:\n" + BSD_3
         self.assertEqual(collect.classify_license_text(text), "Apache-2.0 OR BSD-3-Clause")
 

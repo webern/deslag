@@ -30,7 +30,7 @@ is a draw for labelling like any other.
 The handoff adjudicator (`opus`) is not called by the runner: `judge` writes a request file per call,
 and `handoff-run` answers each with a `claude -p --safe-mode` process confined to an empty working
 directory (confine.py), once `probe-confinement` has shown, for the Claude Code installed, that such a
-process reads and writes nothing outside it.
+process does not read or write a file outside it.
 
 Every call is one batch of about 50 sentences. The system prompt is the annotation guide, which the
 Rust tools compile in, and the notes in prompts/preamble.md; the request pins one endpoint of one
@@ -125,7 +125,7 @@ CUT_OFF_STREAK = 3
 SMALL_SPLIT = 4
 
 # How many model voters a word needs to count as agreed when `--min-voters` is not given: deslag-gold's
-# own default (`MIN_AGREEING_VOTERS` in tools/exam/src/bin/deslag-gold/voters.rs), which is what the
+# default (`MIN_AGREEING_VOTERS` in tools/exam/src/bin/deslag-gold/voters.rs), which is what the
 # scope of an adjudicator run records for the merge, since the run is looked for before the merge is.
 MIN_AGREEING_VOTERS = 3
 
@@ -138,7 +138,7 @@ LIST_MARK = re.compile(r"^(?:(?:[-*+\u2022]|\d+[.)])\s+)+")
 ID_LINE = re.compile(r"^([*_`]*)([A-Za-z][\w.\-]*)[*_`]*\s*:[*_`]*\s*(.*)$")
 
 
-# A model whose calls are made by a person's own harness, not by this runner: `"transport": "handoff"`
+# A model whose calls are made by a person's harness, not by this runner: `"transport": "handoff"`
 # in voters.json. See [Runner.ask_handoff].
 HANDOFF = "handoff"
 HANDOFF_TEMPLATE = os.path.join(PROMPTS, "handoff-agent.md")
@@ -174,12 +174,12 @@ AGENT_KEYS = (
 QUARANTINE = "quarantine"
 
 # What a reply of a round is named until the round's final checks pass: `<reply name>.incoming`, beside
-# where it goes. `judge` reads only the reply name, so a round killed before its end leaves nothing it
-# reads, and the next round moves what it finds so named to quarantine.
+# where it goes. `judge` reads only the reply name, so a round killed before its end does not leave a
+# file it reads, and the next round moves what it finds so named to quarantine.
 STAGED = ".incoming"
 
 # The exit code of a round in which a call met the Claude plan's usage limit: wait for the reset and
-# run handoff-run again. Such a call keeps no reply, and is never one to give up.
+# run handoff-run again. Such a call does not keep a reply, and is never one to give up.
 EXIT_USAGE_LIMIT = 7
 
 # The checks a call stopped by the Claude plan's usage limit fails on that account alone: it did not end
@@ -193,7 +193,7 @@ VERSION_TRIES = 3
 VERSION_PAUSE_S = 5
 
 # The stamp of the confinement probe, in this checkout's `.label`: without one that passed for the
-# Claude Code installed now and the argument list handoff-run uses, handoff-run makes no call.
+# Claude Code installed now and the argument list handoff-run uses, handoff-run does not make a call.
 STAMP = "confinement.json"
 
 # A reply file's name as `judge` makes it: `<call>.<12 hex of the request's sha256>.reply.txt`.
@@ -244,7 +244,7 @@ def load_config(path=CONFIG):
     for name, model in config["models"].items():
         if "transport" in model and model["transport"] != HANDOFF:
             raise ConfigError(f"{path}: models.{name}.transport is `{model['transport']}`; only `{HANDOFF}` is known")
-        # A handoff model has no max_tokens: the harness decides it.
+        # A handoff model does not have max_tokens: the harness decides it.
         for key in ("model", "provider", *(() if is_handoff(model) else ("max_tokens",))):
             if key not in model:
                 raise ConfigError(f"{path}: models.{name} has no `{key}`")
@@ -315,7 +315,7 @@ def read(path):
 
 
 def read_reply(path, warn=None):
-    """The text of a handoff reply file, stripped, or None when the item has no usable reply: the file
+    """The text of a handoff reply file, stripped, or None when the item does not have a usable reply: the file
     is not there, is empty, or is not valid UTF-8 (a process can write any bytes). Nothing is raised
     for a bad file; `warn`, if given, is told its name and what is wrong, and the item stays pending."""
     try:
@@ -581,7 +581,7 @@ def write_atomic(path, text):
 @contextlib.contextmanager
 def locked(path):
     """An exclusive lock on the file `path` for the block, waited for: what keeps two processes from
-    rewriting a file they share at once. The lock goes with the process, so a kill leaves none held."""
+    rewriting a file they share at once. The lock goes with the process, so a kill does not leave one held."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "a", encoding="utf-8") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
@@ -613,7 +613,7 @@ def json_lines(path):
 def parts_lock_path(directory):
     """The lock of the draw that the checked sample `directory` is a part of: PARTS_LOCK in the
     directory that holds the part directories. None when the sample is not a part of a draw (its
-    manifest says no `# part = k of N`), which has no lock."""
+    manifest says no `# part = k of N`), which does not have a lock."""
     header = guard.draw_header(directory)
     if header is None or "part" not in header:
         return None
@@ -707,7 +707,7 @@ def check_parts_lock(directory, what, known):
     """Holds the sample `directory`, when it is a part of a draw, to the lock of the parts before a step
     asks anything: refuses (GoldError) a `deslag_commit` in `known` that is `-dirty` or `unknown`, since
     the preflight refuses a run made at one, and a field of `known` that the lock holds with another
-    value. Writes nothing (see [pin_parts_lock]). A sample that is not a part is left alone."""
+    value. Does not write the lock (see [pin_parts_lock]). A sample that is not a part is left alone."""
     path = parts_lock_path(directory)
     if path is None:
         return
@@ -727,7 +727,7 @@ def pin_parts_lock(directory, what, known):
     part `directory` has done what counts: a voter's run finished, not a smoke run; an outside
     tagger's run registered; a merge judged to its labels; a round of handoff-run whose replies were
     kept. So the first such step writes the lock, and each later one adds what it is the first to know.
-    A step that is refused, fails or stops writes nothing. Refuses (GoldError) a field the lock holds
+    A step that is refused, fails or stops does not write to the lock. Refuses (GoldError) a field the lock holds
     with another value, which a step of another part may have written since this one began. Read and
     written under a lock of its folder, since the voters of a part are tagged at once. A sample that is
     not a part is left alone."""
@@ -1074,7 +1074,7 @@ class Runner:
         A run that is continued keeps its record as it was written: it is refused if the prompt, the
         request settings, the model, the endpoint, the limit, the scope, the licence or the bytes of
         voters.json would now be other than it recorded, since it would then claim what it did not do,
-        and a run has one of each. A model with no `license_checked` starts no run (see [Runner.licence])."""
+        and a run has one of each. A model with no `license_checked` does not start a run (see [Runner.licence])."""
         licence = self.licence(name, self.config["models"][name], "models")
         saved = None
         if resume:
@@ -1214,7 +1214,7 @@ class Runner:
     def fall_back(self, error, tried):
         """After a call failed in a way that stops a run (see EndpointExhausted). A network error here
         is raised as it is: the run stays, for a rerun to continue, and no other endpoint is tried. An
-        endpoint's own failure abandons its run, if it had one, and returns the next endpoint of the
+        endpoint's failure, not the run's, abandons its run, if it had one, and returns the next endpoint of the
         model that passes the listing's checks, saying so in one line. When there is none, every endpoint has failed: raises `error` with what was
         tried, in order, the skipped ones too, and the last run is abandoned as the others were, so
         that a rerun starts again at the first endpoint and does not replay what failed. A run that
@@ -1311,7 +1311,7 @@ class Runner:
         are checked again.
 
         Before every POST, each retry too, the call's worst case is booked in the ledger, which
-        refuses it if the cap has no room; after the call the booking is settled at the cost the
+        refuses it if the cap does not have room; after the call the booking is settled at the cost the
         reply reports. A call that fails stays booked at its worst case. The provider, the model and
         a cut-off or reasoning reply are checked before anything of the reply is saved as a reply.
         Every call that was answered, a refused reply too, is a row of `calls.jsonl`, so that the
@@ -1381,7 +1381,7 @@ class Runner:
             self.reject(meta, kind, request_sha256, response, error)
             self.budget.spend(what)
             raise self.endpoint_fault(meta, endpoint, error) from None
-        # A reply that reports no cost, or a negative or odd one, never lowers the ledger: the
+        # A reply that does not report a cost, or a negative or odd one, never lowers the ledger: the
         # booking stays at the worst case.
         cost = reply.cost if reply.cost is not None and math.isfinite(reply.cost) and reply.cost >= 0 else None
         note = f"{kind}: settled"
@@ -1437,7 +1437,7 @@ class Runner:
             "endpoint": endpoint["tag"], "fingerprint": reply.fingerprint, "id": reply.ident,
             "finish": reply.finish, "request_sha256": request_sha256,
         }, indent=2) + "\n")
-        # A pause after each call made keeps a voter under a rate limit; a saved reply costs none.
+        # A pause after each call made keeps a voter under a rate limit; a saved reply does not cost anything.
         self.sleep(self.settings["pause_s"])
         return reply.content + "\n"
 
@@ -1512,7 +1512,7 @@ class Runner:
         return {key: agent[key] for key in agent}
 
     def ask_handoff(self, meta, endpoint, config, system, user, kind):
-        """One call of a handoff model: a person's own harness answers it, through files.
+        """One call of a handoff model: a person's harness answers it, through files.
 
         Returns the reply, if there is one, as `ask` does: a reply saved in `raw/` by an earlier pass
         whose record holds this request's hash, or the reply file `<kind>.<12 hex of the hash>.reply.txt`
@@ -1523,7 +1523,7 @@ class Runner:
         With no reply the request is written to `<kind>.request.json`, the call is added to the waiting
         ones and PENDING is returned: nothing is asked, retried, switched or counted against the
         failure budget, and nothing is booked. A call given up for this very request (see
-        [read_given_up]) is answered with nothing, so its items stay open: the retries ask them
+        [read_given_up]) is not answered with a reply, so its items stay open: the retries ask them
         again, in other calls, and those still open after them are left out of the labels as
         unsettled. It is recorded in `run.json` and said (see [Runner.give_up])."""
         name, run = meta["name"], meta["run"]
@@ -1650,7 +1650,7 @@ class Runner:
 
         def total(key, shown):
             """The sum of `key` over the calls, or `-` when a call did not report it: a handoff call
-            has no token count or seconds, which is unknown and not 0."""
+            does not have a token count or seconds, which is unknown and not 0."""
             values = [call.get(key) for call in calls]
             if meta.get("transport") == "handoff" or any(value is None for value in values):
                 return "-"
@@ -2301,7 +2301,7 @@ def stamp_runs(text, run):
 
 def register(runner, name, path, model, version, seconds):
     """Records a run made by something that is not an API, such as spaCy: stamps `Runs=` onto its
-    file, writes it as tags/<name>.conllu, and describes the run in runs.tsv. Costs nothing. `name`
+    file, writes it as tags/<name>.conllu, and describes the run in runs.tsv. Does not cost anything. `name`
     must be an entry of `external` in voters.json, naming `model`, whose licence and the date it was
     read the run records."""
     entry = runner.config.get("external", {}).get(name)
@@ -2343,7 +2343,7 @@ def cost_table(rows, sentences):
     lines = ["run\trole\tname\tstatus\tcost_usd\tseconds\tusd_per_1000\tminutes_per_1000"]
     for row in rows:
         scale = 1000.0 / max(int(row["sentences"]) if str(row["sentences"]).isdigit() else sentences, 1)
-        # A handoff run has no seconds, which is not 0 minutes.
+        # A handoff run does not have seconds, which is not 0 minutes.
         minutes = "-" if row["seconds"] == "-" else f"{float(row['seconds']) * scale / 60:.2f}"
         lines.append(
             "\t".join([
@@ -2686,7 +2686,7 @@ class HandoffRound:
         self.changed_version = None
         # Set when a call met the plan's usage limit: the round stops.
         self.limited = False
-        # Set when the round's final checks begin: a call still running then stages nothing.
+        # Set when the round's final checks begin: a call still running then does not stage a reply.
         self.closed = False
         self.lock = threading.Lock()
 
@@ -2781,7 +2781,7 @@ def command_handoff_run(arguments, config, transport=None, gold=None, say=print)
     anything was refused, EXIT_USAGE_LIMIT when a call met the Claude plan's usage limit (wait for the
     reset and run it again), and EXIT_HANDOFF when a process wrote no reply (run it again); an
     interrupt exits 130, and a call that raised exits 2 for an error this tool names or 1 for any other.
-    With `--give-up CALL`, it runs no process
+    With `--give-up CALL`, it does not run a process
     and records that the call is given up instead (see [give_up_requests])."""
     directory = guard.check_dir(arguments.dir)
     check_into(arguments.into)
@@ -2850,7 +2850,7 @@ def command_handoff_run(arguments, config, transport=None, gold=None, say=print)
         # The round fails closed, however it ended: its staged replies go into place only when git
         # shows the tree clean after it (a git that cannot say counts as a change), at the commit it
         # began at, and when Claude Code stayed the version the stamp is for. A call still running
-        # past this point, after a second interrupt, stages nothing.
+        # past this point, after a second interrupt, does not stage a reply.
         with round_.lock:
             round_.closed = True
             staged = list(round_.staged)
@@ -2941,8 +2941,8 @@ def quarantine(folder, staged):
 def give_up_requests(directory, into, calls, reason, say):
     """`handoff-run --give-up CALL --reason TEXT`: records that each call named, a request of the latest
     handoff run of `into` still waiting for its reply, is given up, in `<call>.given-up.json` beside the
-    request (the call, the request's hash, the reason, the date), and runs no process. The next `judge`
-    answers it with nothing (see [Runner.ask_handoff]). Refuses a call that is not waiting, and an empty
+    request (the call, the request's hash, the reason, the date), and does not run a process. The next `judge`
+    does not answer it with a reply (see [Runner.ask_handoff]). Refuses a call that is not waiting, and an empty
     reason."""
     reason = " ".join((reason or "").split())
     if not reason:
@@ -3206,7 +3206,7 @@ def command_status(arguments, config, transport=None, gold=None, say=print):
     `runs.tsv` gives: endpoint tags and counts), its batches answered of all, the sentences it abstains
     on, its dollars and how many of its runs were abandoned; the outside taggers' runs; the adjudicator's latest run for the merge and, for a
     handoff adjudicator, the requests waiting and the replies present; the ledger's total and what is
-    left under `--max-usd`; and the verdict of the part's preflight. It reads, and writes nothing in
+    left under `--max-usd`; and the verdict of the part's preflight. It reads, and does not write a file in
     the sample directory."""
     directory = guard.check_dir(arguments.dir)
     into = check_into(arguments.into or status_merge(directory))

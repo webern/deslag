@@ -16,6 +16,8 @@
 //!    the end of that start. The indent is taken before the masks, so a line that is kept has the
 //!    text it has without them. A region of nothing but masked lines is no region.
 //!
+//! A Python docstring is trimmed as PEP 257 trims one, which `string_region` documents.
+//!
 //! The text of every line is a verbatim piece of the file, and every other byte is in a line's
 //! prefix or ending, or in the close of a block, so `Carrier::encode` writes the region back as it
 //! was. A masked byte is in the prefix of its line.
@@ -206,6 +208,92 @@ pub(super) fn block_region(
     }
     gutter(source, kept);
 
+    let (inner, map, frame) = build(source, kept, None, skip)?;
+    let close = kept[kept.len() - 1].rest.end..outer.end;
+    let carrier = Carrier::BlockComment { frame, close };
+    Some(Region::new(
+        source,
+        surface,
+        skip.markup,
+        outer,
+        inner,
+        map,
+        carrier,
+    ))
+}
+
+/// The region of a Python docstring at `outer`, whose prefix and opening quotes are `open` bytes and
+/// whose closing quotes are `close`. Its lines are trimmed as PEP 257 trims a docstring: the first
+/// line loses the whitespace after the quotes, the lines after it lose their least indent, and a
+/// blank first and last line are not text, if there is more than one line left. The whitespace
+/// before the closing quotes is not text either.
+pub(super) fn string_region(
+    source: &str,
+    surface: Surface,
+    outer: Range<usize>,
+    open: usize,
+    close: usize,
+    skip: List,
+) -> Option<Region> {
+    let body = outer.start + open..outer.end.checked_sub(close)?;
+    if body.start > body.end {
+        return None;
+    }
+    let mut rows = Vec::new();
+    let mut at = body.start;
+    let mut lines = source[body].split('\n').peekable();
+    while let Some(line) = lines.next() {
+        let last = lines.peek().is_none();
+        let end = at + line.len() - usize::from(!last && line.ends_with('\r'));
+        let ending = if last {
+            end..end
+        } else {
+            end..at + line.len() + 1
+        };
+        rows.push(Row {
+            lead: at,
+            rest: at..end,
+            ending,
+        });
+        at += line.len() + 1;
+    }
+    let lead = |row: &Row| {
+        source[row.rest.clone()]
+            .bytes()
+            .take_while(|b| matches!(b, b' ' | b'\t'))
+            .count()
+    };
+    let blank = |row: &Row| source[row.rest.clone()].trim().is_empty();
+    // The lines after the first lose their least indent; the first follows the quotes.
+    let least = rows[1..]
+        .iter()
+        .filter(|row| !blank(row))
+        .map(lead)
+        .min()
+        .unwrap_or(0);
+    for row in &mut rows[1..] {
+        row.rest.start += least.min(lead(row));
+    }
+    let first = lead(&rows[0]);
+    rows[0].rest.start += first;
+
+    let (mut from, mut to) = (0, rows.len());
+    if to > from + 1 {
+        (from, to) = (
+            from + usize::from(blank(&rows[from])),
+            to - usize::from(blank(&rows[to - 1])),
+        );
+    }
+    let closed_here = to == rows.len();
+    let kept = rows.get_mut(from..to).filter(|kept| !kept.is_empty())?;
+    kept[0].lead = outer.start;
+    if closed_here {
+        // The line that holds the closing quotes ends before the ASCII whitespace in front of
+        // them. Any other whitespace, such as a no-break space, is text.
+        let last = &mut kept[kept.len() - 1];
+        let text = source[last.rest.clone()].trim_end_matches(|c: char| c.is_ascii_whitespace());
+        last.rest.end = last.rest.start + text.len();
+    }
     let (inner, map, frame) = build(source, kept, None, skip)?;
     let close = kept[kept.len() - 1].rest.end..outer.end;
     let carrier = Carrier::BlockComment { frame, close };

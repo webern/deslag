@@ -14,16 +14,17 @@ but only `Kind=Word` lines are filled. On those, this writes:
 
 - UPOS: spaCy's `pos_`, a UD code. The exam maps UD codes to deslag's tags itself.
 - FEATS: spaCy's `morph` string, which is UD features already, or `_` when it is empty.
-- MISC: the line's own `Kind=` and `SpaceAfter=No`, then `Conf=Likely`. spaCy makes no claim to
-  `Sure`'s meaning, and the pipeline has no calibration to say more.
+- MISC: the input line's `Kind=` and `SpaceAfter=No`, then `Conf=Likely`. spaCy does not make a
+  claim to `Sure`'s meaning, and the pipeline does not have a calibration to say more.
 
 There is no `Score=`. The tagger predicts a PTB tag with a probability, but spaCy turns it into
-UPOS and features with rules that have none, and Doc keeps no probability of either.
+UPOS and features with rules that do not have one, and Doc does not keep a probability of either.
 
 Every `#` comment and every line of other kinds is copied as it came, so the output has the same
 sent_ids, texts and FORMs, line for line, as the input, which the importer requires.
 
-spaCy's pos_ can be SPACE, which UD has no UPOS for; it is written as X, which the exam counts.
+spaCy's pos_ can be SPACE, which UD does not have a UPOS for; it is written as X, which the exam
+counts.
 
 With --gold, prints how often spaCy's tag equals the gold's on the tokens the exam would score. It
 follows the exam's alignment rules (docs/design/exam.asbuilt.md) on a UD gold file whose tokens
@@ -106,7 +107,7 @@ def space_after(columns):
 
 def self_test():
     """The token file's spacing reaches the Doc. Runs first, on every run, and on its own with
-    --self-test; it needs no model."""
+    --self-test; it does not need a model."""
     from spacy.tokens import Doc
     from spacy.vocab import Vocab
 

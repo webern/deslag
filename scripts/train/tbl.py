@@ -240,7 +240,8 @@ class Trainer:
 
     def conditions(self, template, g):
         """The packed conditions of `template` at index g: one number per way the template's
-        features can be filled in there; none if a feature has no position in the sentence."""
+        features can be filled in there; none if a feature does not have a position in the
+        sentence."""
         corpus = self.corpus
         lo, hi = corpus.lo[g], corpus.hi[g]
         base = self.base

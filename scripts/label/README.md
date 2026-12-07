@@ -27,10 +27,13 @@ step, the only one that takes it, and the rest of `LABEL_FLAGS` to the `judge` s
 | voters alone | `make test-label` | each voter's score on its gold |
 | spaCy | `make generate-label-spacy` | `tags/spacy.conllu` in both sets |
 | adjudication | `make generate-label-judge-dev`, `make generate-label-judge-owner` | `merge/labelled.conllu` |
-| with spaCy | `make generate-label-judge-dev LABEL_INTO=merge-spacy LABEL_FLAGS=--spacy`, after the plain merge | `merge-spacy/` |
-| report | `make generate-label-report-dev`, `make generate-label-report-owner`; `LABEL_INTO=merge-spacy LABEL_REPORT_FLAGS="--versus merge"` for a variant | `report.txt`, `report.tsv` |
+| with spaCy | `make generate-label-judge-dev`, with the flags below, after the plain merge | `merge-spacy/` |
+| report | `make generate-label-report-dev`, `make generate-label-report-owner` | `report.txt`, `report.tsv` |
 | cost | `make generate-label-cost` | `.label/draw500/cost.tsv` |
 | audit queue | `make generate-label-audit` | `.label/draw500/merge/audit.conllu` |
+
+The spaCy merge takes `LABEL_INTO=merge-spacy LABEL_FLAGS=--spacy`. A report of that variant adds
+`LABEL_INTO=merge-spacy LABEL_REPORT_FLAGS="--versus merge"`.
 
 The paired difference of the spaCy variant from the plain merge is
 `target/release/deslag-gold --dir .label/dev report --gold tests/gold/dev.conllu --into merge-spacy

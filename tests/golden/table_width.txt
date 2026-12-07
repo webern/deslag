@@ -1,0 +1,201 @@
+# table_width: each fixture under tests/corpus/ that it fails, with what it measured there.
+# A fixture that passes is not listed. Each is linted alone, in an empty directory.
+# tests/golden.rs writes this file with the settings below, from tests/golden/config.toml.
+# `make fix-golden` rewrites it; read the diff before committing it.
+# fails 192 of 1230: core 1, human 29, llm 89, mixed 73
+
+[md.lints.table_width]
+max_chars = 100
+
+core/midi-spec.md table:881 table:141
+human/A1-Triard--dyn-fmt/README.md table:179
+human/GitLiveApp--firebase-kotlin-sdk/README.md table:443
+human/ICLRandD--Blackstone/README.md table:119
+human/Kasiits--FLUTTER-UI-Showcase/README.md table:484 table:151 table:152 table:152 table:151 table:149 table:303 table:325
+human/ROCm--hipfort/lib__hipfort__SUPPORTED_API_HIP.md table:226
+human/Rabtman--AcgClub/documents__AcgClub-API.md table:162
+human/TUM-LIS--tum-dissertation-latex/doc__hall_of_fame.md table:275
+human/codeberg--OpenTracksApp--OpenTracks/README_TESTED_SENSORS.md table:113
+human/codeberg--corona-contact-tracing-germany--cwa-android/github__SUPPORT.md table:263
+human/codeberg--skyjake--lagrange/README.md table:413
+human/feast-dev--feast/docs__reference__feature-repository__feast-ignore.md table:212
+human/gitlab--NickBusey--BulletNotes/README.md table:817
+human/gitlab--drummyfish--anarch/README.md table:124 table:116 table:108
+human/gitlab--gitlab-com--support--toolbox--strace-parser/README.md table:161
+human/gitlab--gitlab-org--charts--gitlab/doc__development__release.md table:109
+human/gitlab--sciter-engine--sciter-js-sdk/docs__md__HTML.md table:133 table:106
+human/hf--openai-community--gpt2/README.md table:112
+human/kata-containers--kata-containers/tools__osbuilder__dockerfiles__QAT__README.md table:117
+human/keystonejs--keystone-5/docs__api__create-list.md table:162
+human/kitten--reghex/README.md table:220 table:212
+human/lacymorrow--crossover/readme.md table:133 table:226 table:144
+human/mGalarnyk--Python_Tutorials/Apis__temp_README.md table:412 table:175 table:306 table:253 table:417 table:260 table:311 table:213
+human/martinus--nanobench/README.md table:157
+human/oriedita--oriedita/CONTRIBUTING.md table:105
+human/pmq20--node-packer/current__doc__api__dns.md table:158 table:166
+human/thepirat000--CachingFramework.Redis/COLLECTIONS.md table:161 table:119 table:116 table:127 table:245 table:134 table:145 table:128
+human/vkbansal--react-contextmenu/docs__api.md table:119 table:323 table:397 table:340
+human/youzan--vant/README.md table:128 table:118 table:840
+human/yozorajs--yozora/README.md table:118 table:145 table:114 table:126
+llm/ByteDance-Seed--VeOmni/docs__hardware_support__rocm__README.md table:160
+llm/FiveTechSoft--OpenADS/cookbook__fivewin__README.md table:213
+llm/GladysAssistant--Gladys/github__CLAUDE_AUTOFIX.md table:159 table:209
+llm/Hopetree--izone/docs__superpowers__specs__2026-06-26-resume-redesign-design.md table:110
+llm/HumanSignal--label-studio/docs__source__tags__videovector.md table:118 table:157 table:158
+llm/JetBrains--kotlin-web-site/air__cloud__README.md table:370
+llm/Jwuthri--Tracely-ai/guides__SECURITY_AUDIT.md table:397
+llm/Killaret--knowledge-graph/devin__prompts__README.md table:139
+llm/OnlyTerp--openclaw-optimization-guide/part25-architecture-overview.md table:223 table:519
+llm/OnlyTerp--openclaw-optimization-guide/part31-the-llm-wiki-pattern-in-openclaw.md table:195 table:187
+llm/OpenNHP--opennhp/docs__protocol__messages.md table:140 table:104 table:174
+llm/PropertyTools--PropertyTools/docs__concepts.md table:124 table:124 table:110
+llm/SceneView--sceneview/samples__screenshots__qa_report.md table:217
+llm/Sequel-Ace--Sequel-Ace/docs__development__keychain-secitem-migration-plan.md table:113
+llm/TencentCloud--CubeSandbox/docs__guide__agent-platform-freeze.md table:199
+llm/WillEhrendreich--SageFs/docs__ecosystem-compatibility.md table:161 table:123 table:199 table:140
+llm/YousefHadder--markdown-plus.nvim/docs__wiki__11.Treesitter.md table:119
+llm/abdul037--VibeTrading/agent__src__skills__bottleneck-hunter__SKILL.md table:121 table:104 table:101 table:123 table:112
+llm/ace-step--ACE-Step-1.5/docs__en__ALT_VAE.md table:159
+llm/alirezarezvani--claude-skills/docs__commands__cs-book-to-plugin.md table:174
+llm/alonf--specrew/proposals__181-live-cross-host-e2e-automation.md table:337
+llm/amberframework--amber/github__contributing__REVIEW_RUBRIC.md table:349
+llm/aovestdipaperino--tokensave/docs__DOMAIN-EXTRACTORS.md table:121 table:191 table:109
+llm/baizhiheizi--quill/specs__010-editor-progressive-disclosure__tasks.md table:132
+llm/bitwize-music-studio--claude-ai-music-skills/genres__j-pop__README.md table:373 table:346
+llm/bradygaster--Squad-IRL/compliance-checker__README.md table:166
+llm/bradygaster--Squad-IRL/contract-reviewer__README.md table:133
+llm/brsloan--warewoolf/docs__windows-autoupdate-plan.md table:149
+llm/caliber-ai-org--ai-setup/LANDING_HERO.md table:196
+llm/christianlouis--DocuElevate/docs__ComplianceGuide.md table:114
+llm/codeceptjs--CodeceptJS/docs__assertions.md table:151
+llm/coleam00--context-engineering-intro/use-cases__ai-coding-wisc-framework__claude__rules-example__testing.md table:136
+llm/danikf--tik4net/Docs__findings-cli-history.md table:229
+llm/danikf--tik4net/Docs__findings-routeros-6.md table:133
+llm/drewnoakes--metadata-extractor/RELEASING.md table:142
+llm/elastic--elastic-transport-net/claude__skills__writing-style.md table:123 table:136
+llm/epiral--bb-browser/PRIVACY.md table:144
+llm/escoffier-labs--brigade/docs__grokbot-blinded-evals.md table:160
+llm/eunomia-bpf--bpf-benchmark/docs__tmp__p84_combined_review.md table:252 table:227
+llm/fitlab-ai--agent-infra/docs__en__benchmark.md table:125 table:103 table:107
+llm/flexinfer--flexinfer/docs__planning__context-curve-scheduler-spec.md table:348 table:358
+llm/getbintana--bintana/docs__llm__qr.md table:203 table:175 table:161
+llm/getsentry--sentry-rust/agents__skills__docs-review__SKILL.md table:169
+llm/ggui-ai--ggui/misc__benchmark__src__baseline__CI.md table:119
+llm/github--gh-aw-mcpg/guards__github-guard__docs__WORKIQ_GUARD_PLAN.md table:180 table:189 table:124 table:167 table:217 table:194 table:102 table:172 table:119 table:128 table:136 table:128 table:189
+llm/gitlab--cznic--ccgo/v4__lib__setjmp-recover-handoff.md table:144
+llm/gitlab--glitchtip--glitchtip/governance__README.md table:238
+llm/gitlab--tposney--midi-qol/docs__SimpleCover5e_Integration_20260105.md table:136 table:103 table:115
+llm/groupthinking--EventRelay/docs__CAPABILITIES_AUDIT.md table:345
+llm/hmd83--tanen/docs__OPEN_QUESTIONS.md table:152 table:839
+llm/influxdata--docs-v2/agents__skills__issue-investigation__SKILL.md table:115
+llm/jasonacox--tinytuya/DESIGN.md table:105
+llm/jongio--thermoworks/github__extensions__thermoworks__README.md table:285 table:169
+llm/kegouro--lablog/lablog-production-plan.md table:339
+llm/kennethreitz--pytheory/plugin__plugins__composing-with-pytheory__skills__composing-with-pytheory__SKILL.md table:118
+llm/lightdash--lightdash/skills__upgrade-preflight__resources__output-reference.md table:144 table:212
+llm/microsoft--CoworkDashboard/archived__cowork-dashboard-team-dashboard-v1.3.0__README.md table:180 table:145
+llm/microsoft--agent-host-protocol/plugins__session-metadata-migration-plugin__skills__session-metadata-migration__SKILL.md table:203
+llm/microsoft--microsoft-ui-reactor/docs__specs__047__phase4-results__LAPTOP-4MEP83VI__2026-05-30-arm64-postgate__RESULTS.md table:127
+llm/microsoft--prompty/web__src__content__docs__reference__TurnCommit.md table:151
+llm/mohitagw15856--pm-claude-skills/exports__obsidian__pm-creator__content-repurposer__content-repurposer.md table:360
+llm/nacyot--vllm-ds4f-gb10/notes__2026-09-12-issue-28-head-scripts__results.md table:126 table:126 table:126 table:126
+llm/nefarius--DsHidMini/docs__RELEASE.md table:102 table:131 table:105 table:184 table:137
+llm/nozomi-koborinai--contextlint/packages__site__src__content__docs__docs__recipes__adr-style-repo-setup.md table:121
+llm/philipdallen--PleaNP/docs__CREATIVE_PROTOCOL.md table:168
+llm/phuryn--claude-usage/vscode-extension__README.md table:175 table:175
+llm/pipeshub-ai--pipeshub-ai/integration-tests__perf__README.md table:129 table:403 table:332 table:161 table:359 table:424
+llm/radixark--miles/scripts__sandbox_smoke__README.md table:349
+llm/rbtkhn--strategy-codex/docs__seed-promotion-thresholds.md table:168
+llm/rebasepro--rebase/website__src__content__docs__docs__getting-started__headless.md table:115
+llm/reidmorrison--semantic_logger/docs__config.md table:134 table:122
+llm/rlaope--oh-my-hermes/omh__README.md table:126 table:423
+llm/robinebers--openusage/agents__skills__swiftui-patterns__SKILL.md table:121
+llm/roznet--connectstats/designs__INDEX.md table:105
+llm/sangrokjung--claude-forge/skills__loop-forge__references__codex-prompt-mechanism.md table:289 table:202
+llm/smithersai--smithers/apps__docs__run-store__src__content__docs__guides__record-step-attempts.md table:140
+llm/spec-kitty--spec-kitty/kitty-specs__read-side-seam-primary-primitive-closure-01KYKMMT__tasks__WP01-suite-states-target-design__review-cycle-3.md table:116 table:128 table:113 table:111
+llm/superplanehq--superplane/runner__docs__task-payload-kinds-mock.md table:162 table:121
+llm/toa-io--toa/extensions__introspection__ui__agents__skills__antcn__references__dropdown.md table:167 table:108 table:104
+llm/toku345--dotfiles/docs__outer-loop__week0-v2__policy.md table:184 table:401
+llm/tradermonty--claude-trading-skills/skills__us-undervalued-growth-screener__references__original-prompt-mapping.md table:126 table:136 table:202 table:148 table:181
+llm/twidi--twicc/src__twicc__agent__plugin__README.md table:210
+llm/useautumn--autumn/plans__stripe-price-reuse.md table:143
+llm/vamplabAI--sgr-agent-core/docs__en__framework__skills.md table:104
+llm/vava-nessa--free-coding-models/claude__skills__verify-website.md table:119
+llm/vokako--tmux-mobile/docs__todo.md table:139
+llm/xr843--fojin/docs__superpowers__specs__2026-06-03-cross-canon-parallel-reading-v1-design.md table:143
+llm/xyTom--coding-tools-mcp/docs__plan-v0.5.md table:419 table:209 table:117
+llm/zchee--ganja-code/crates__ganja-serve__AGENTS.md table:177 table:296
+mixed/Brooooooklyn--canvas/README.md table:347
+mixed/ColorlibHQ--gentelella/changelog.md table:206
+mixed/Farama-Foundation--stable-retro/README.md table:170
+mixed/GitTools--GitVersion/BREAKING_CHANGES.md table:126 table:132
+mixed/HumanSignal--label-studio/docs__source__guide__install_enterprise_k8s.md table:184
+mixed/HumanSignal--label-studio/docs__source__guide__quality.md table:458
+mixed/JeffSteinbok--jeffpardy/README.md table:125
+mixed/MarkMichaelis--ScoopBucket/README.md table:256
+mixed/MicrosoftDocs--azure-dev-docs/articles__python__walkthrough-tutorial-authentication-05.md table:326
+mixed/MinaProtocol--mina/docs__block-producer.md table:189 table:104 table:124
+mixed/NikolayS--postgres_dba/README.md table:102
+mixed/Petterpx--FloatingX/README.md table:297 table:307
+mixed/Shekyl-Foundation--shekyl-core/docs__ANONYMITY_NETWORKS.md table:173
+mixed/Shekyl-Foundation--shekyl-core/docs__COMPILING_DEBUGGING_TESTING.md table:110 table:219 table:372
+mixed/Umplify--xunit-dependency-injection/README.md table:122 table:107
+mixed/WikipediaBrown--napkin/README.md table:130 table:198
+mixed/aa8y--docker-dataset/README.md table:582
+mixed/abrignoni--iLEAPP/README.md table:104 table:221 table:125
+mixed/amir20--dozzle/README.md table:124
+mixed/appleboy--gorush/README.md table:219 table:154 table:153
+mixed/authgear--authgear-server/docs__specs__oidc.md table:104
+mixed/baizhiheizi--quill/README.md table:133
+mixed/briandenicola--password-vault/README.md table:184
+mixed/collinbarrett--FilterLists/github__README.md table:1401
+mixed/compiler-explorer--compiler-explorer/docs__AddingACompiler.md table:202
+mixed/cypress-io--cypress-documentation/CONTRIBUTING.md table:153
+mixed/dads2busy--dads2busy.github.io/README.md table:136
+mixed/datahub-project--datahub/docs__developers.md table:143 table:111 table:116 table:118 table:160 table:113
+mixed/ddev--ddev/README.md table:543
+mixed/dependabot--dependabot-core/README.md table:198
+mixed/depot--cli/README.md table:128 table:129
+mixed/dosco--graphjin/SECURITY.md table:228 table:124 table:104 table:107 table:374
+mixed/dotnet--docs/docs__fundamentals__code-analysis__code-quality-rule-options.md table:119 table:116 table:2152 table:135 table:243 table:349 table:239 table:141 table:505 table:449 table:2118 table:2259 table:647 table:138 table:214 table:290 table:281 table:130 table:487 table:403 table:456 table:287 table:1052 table:230 table:178 table:393 table:121 table:131 table:120 table:164 table:177 table:252 table:162 table:992 table:153 table:165 table:389 table:333 table:351 table:485 table:470 table:346
+mixed/dotnet--msbuild/documentation__wiki__Binary-Log.md table:153 table:155
+mixed/dotnet--orleans/src__Orleans.Analyzers__AnalyzerReleases.Unshipped.md table:155
+mixed/gitlab--GoogleDriveIndex--Google-Drive-Index/README.md table:131 table:126 table:289 table:107 table:136 table:163
+mixed/gitlab--gitlab-com--runbooks/docs__rate-limiting__README.md table:250 table:127
+mixed/gitlab--gitlab-org--cluster-integration--auto-deploy-image/assets__auto-deploy-app__README.md table:415
+mixed/gitlab--gitlab-org--gitlab-qa/docs__what_tests_can_be_run.md table:528 table:345
+mixed/huggingface--transformers/examples__pytorch__speech-recognition__README.md table:387 table:419 table:429 table:457 table:618
+mixed/i365dev--free4chat/README.md table:117
+mixed/imbhargav5--rooks/CONTRIBUTING.md table:103 table:119
+mixed/kata-containers--kata-containers/docs__design__architecture__README.md table:301 table:123 table:125
+mixed/knowm--XChart/README.md table:147
+mixed/kubernetes-sigs--headlamp/docs__platforms.md table:1191 table:234
+mixed/mabel-dev--opteryx/README.md table:147 table:151 table:117
+mixed/marktext--marktext/README.md table:395
+mixed/martinus--nanobench/README.md table:157
+mixed/metowolf--MetingJS/README.md table:152 table:158
+mixed/microsoft--msquic/docs__Release.md table:127 table:127 table:164
+mixed/mlflow--mlflow/github__workflows__cross-version-testing.md table:125
+mixed/napi-rs--napi-rs/crates__napi__README.md table:182
+mixed/naver--egjs-flicking/README.md table:489 table:409
+mixed/netbox-community--netbox/docs__installation__upgrading.md table:165
+mixed/niander--my-dotfiles/README.md table:144
+mixed/nicknisi--dotfiles/README.md table:133
+mixed/nteract--semiotic/README.md table:124 table:225 table:150 table:477 table:167 table:131
+mixed/pamburus--hl/README.md table:117
+mixed/pivotal-cf--kiln/README.md table:163
+mixed/rebasepro--rebase/README.md table:145 table:131
+mixed/reidmorrison--semantic_logger/docs__appenders.md table:145 table:117
+mixed/ruby-git--ruby-git/CONTRIBUTING.md table:493 table:152 table:405
+mixed/sarub0b0--kubetui/README.md table:142 table:179 table:160 table:110 table:149 table:113 table:113 table:138 table:101
+mixed/sneivandt--dotfiles/README.md table:113
+mixed/spider-rs--spider/README.md table:118
+mixed/spree--spree/github__CONTRIBUTING.md table:252 table:134 table:105
+mixed/tandoku--tandoku/README.md table:110
+mixed/tiagofga--Estruturas-de-Dados-e-Algoritmos-em-C/README.md table:263
+mixed/toshiki670--dotfiles/README.md table:177
+mixed/unseen1980--awesome-travel/README.md table:227 table:106 table:104 table:121 table:131 table:138 table:117 table:209 table:188 table:152 table:152 table:160 table:136 table:105 table:112 table:146
+mixed/useful-toys--slf4j-toys/README.md table:162
+mixed/voxel51--fiftyone/README.md table:449 table:447
+mixed/waditu--czsc/README.md table:153 table:130 table:164 table:251

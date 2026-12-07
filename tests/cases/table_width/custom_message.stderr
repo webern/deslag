@@ -1,0 +1,10 @@
+ERROR: deslag detected a wide table!
+
+README.md has 1 table wider than 20 characters.
+
+Keep the tables of README.md within 20 characters.
+
+The wide tables:
+  line 3: a table 25 characters wide
+
+deslag: 1 of 1 files with wide tables.

@@ -73,7 +73,7 @@ use crate::version::{BASELINE, Version, current_release, parse_release};
 pub use allow::{Allow, Names};
 pub use lints::{
     BannedChars, BannedPhrases, CharGroups, DenialTail, Density, Lints, MaxEmphasis, MaxSizeBytes,
-    Merge, NotAtAll, PossessiveOwn, RepoLayout, VerbsNoNouns, VerbsNothing,
+    Merge, NotAtAll, PossessiveOwn, RepoLayout, TableWidth, VerbsNoNouns, VerbsNothing,
 };
 pub use redirect::{REDIRECTS, Redirect, Used};
 pub use search::{
@@ -114,14 +114,14 @@ fn reading_section(rel_path: &str) -> Option<(&'static str, String)> {
 ///
 /// Schema 2 makes the config name everything deslag fails on. Against schema 1:
 ///
-/// | In schema 1                                          | In schema 2                               |
-/// | ---------------------------------------------------- | ----------------------------------------- |
-/// | `banned_phrases.groups.<g> = bool`, default true     | no `groups` key; unknown fields refused   |
-/// | an empty `banned_phrases` table bans the catalogue   | does not ban a phrase; `ban` is the list  |
-/// | a `ban` value `""` means "delete it"                 | means no advice: the standard message     |
-/// | `banned_chars.groups.<g>`, default true but `emoji`  | the same keys, every default `false`      |
-/// | an empty `banned_chars` table bans 11 groups         | does not ban a group                      |
-/// | `allow` turns one catalogue phrase off               | `allow` keeps its other two uses          |
+/// | In schema 1                                         | In schema 2                           |
+/// | --------------------------------------------------- | ------------------------------------- |
+/// | `banned_phrases.groups.<g> = bool`, default true    | no `groups` key; unknown keys refused |
+/// | an empty `banned_phrases` bans the catalogue        | bans only what `ban` lists            |
+/// | a `ban` value `""` means "delete it"                | means no advice: the standard message |
+/// | `banned_chars.groups.<g>`, default true but `emoji` | the same keys, every default `false`  |
+/// | an empty `banned_chars` table bans 11 groups        | does not ban a group                  |
+/// | `allow` turns one catalogue phrase off              | `allow` keeps its other two uses      |
 ///
 /// A key being added does not change the schema, and neither does a rename, or a removal whose old
 /// value is simply ignored: those are a [`Redirect`], which reads the old key, warns, and keeps the

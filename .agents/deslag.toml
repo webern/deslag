@@ -77,6 +77,9 @@ max_paragraph_chars = 500
 # This repo ends a sentence on what it says, with no denial after a comma.
 [md.lints.denial_tail]
 
+# This repo's tables are read raw, so no line of one may pass 100 characters.
+[md.lints.table_width]
+
 [[md.allow]]
 path = "src/instructions/lints/possessive_own.md"
 lint = "denial_tail"
@@ -201,6 +204,8 @@ load-bearing = "say what depends on it"
 [rust.lints.verbs_nothing]
 
 [rust.lints.possessive_own]
+
+[rust.lints.table_width]
 
 # The comments of deslag's TOML outside tests/, and not the golden files of tools/sweep, which
 # the sweep prints. They are held to the same characters and phrases as the Rust comments.

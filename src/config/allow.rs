@@ -130,6 +130,10 @@ fn takes(lint: Lint) -> Result<(), &'static str> {
             "its finding is the layout of the whole file. Set the limits in an override of the \
              file: `lints.repo_layout`, or turn it off there with `off`",
         ),
+        Lint::TableWidth => Err(
+            "its finding is a table, which a quote cannot name. Set the limit in an override of \
+             the file: `lints.table_width.max_chars`, or turn it off there with `off`",
+        ),
     }
 }
 
@@ -147,7 +151,9 @@ fn takes_line(lint: Lint) -> Result<(), &'static str> {
         Lint::Density => {
             Err("its findings are paragraphs and list items. Name the block with `quote`")
         }
-        Lint::MaxSizeBytes | Lint::MaxEmphasis | Lint::RepoLayout => Err("it takes no entry"),
+        Lint::MaxSizeBytes | Lint::MaxEmphasis | Lint::RepoLayout | Lint::TableWidth => {
+            Err("it takes no entry")
+        }
     }
 }
 

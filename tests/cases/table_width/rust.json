@@ -1,0 +1,34 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "path": "src/lib.rs",
+      "lint": "table_width",
+      "report": "ERROR: deslag detected a wide table!\n\nsrc/lib.rs has 2 tables wider than 60 characters.\n\nThe user reads Markdown tables as raw text, and wants no line of a table wider than 60 characters, so that it reads without scrolling and the editor does not wrap it. Count the whole line, its indent and any comment or quote markers included. Narrow each of these tables: shorten what a cell says, drop a column the reader does not need, or pad less. Text that cannot fit belongs in the prose: pull it out of the table and write it in a sentence or a list before or after it, and leave the table the short form.\n\nDo not turn the table into HTML or a code block to get past this check, and do not change the limit. Only a human can tell you to do that, and I am a linter, not a human.\n\nThe wide tables:\n  line 3: a table 67 characters wide\n  line 9: a table 61 characters wide",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 90,
+          "end": 289,
+          "line": 3,
+          "column": 5,
+          "end_line": 5,
+          "end_column": 68,
+          "note": "a table 67 characters wide"
+        },
+        {
+          "kind": "occurrence",
+          "start": 352,
+          "end": 467,
+          "line": 9,
+          "column": 9,
+          "end_line": 10,
+          "end_column": 62,
+          "note": "a table 61 characters wide"
+        }
+      ]
+    }
+  ]
+}

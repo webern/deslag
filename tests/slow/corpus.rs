@@ -891,6 +891,12 @@ fn the_corpus_locations_hold_what_they_point_at() {
                         );
                     }
                 }
+                Violation::TableWidth(over) => {
+                    for table in &over.tables {
+                        let held = held(&table.location);
+                        assert!(held.contains('|'), "{context}: {held:?} for {table:?}");
+                    }
+                }
                 Violation::Density(over) => {
                     for block in &over.blocks {
                         let held = held(&block.location);

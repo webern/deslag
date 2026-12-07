@@ -23,6 +23,9 @@ message = "{path} pads a possessive"
 [md.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[md.lints.table_width]
+message = "{path} has a wide table"
+
 [[rust.allow]]
 path = "src/lib.rs"
 lint = "not_at_all"
@@ -48,6 +51,9 @@ message = "{path} pads a possessive"
 
 [rust.lints.denial_tail]
 message = "{path} ends in a denial"
+
+[rust.lints.table_width]
+message = "{path} has a wide table"
 
 [[cpp.allow]]
 path = "src/a.c"
@@ -75,6 +81,9 @@ message = "{path} pads a possessive"
 [cpp.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[cpp.lints.table_width]
+message = "{path} has a wide table"
+
 [[toml.allow]]
 path = "Cargo.toml"
 lint = "not_at_all"
@@ -101,6 +110,9 @@ message = "{path} pads a possessive"
 [toml.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[toml.lints.table_width]
+message = "{path} has a wide table"
+
 [[make.allow]]
 path = "Makefile"
 lint = "not_at_all"
@@ -126,6 +138,9 @@ message = "{path} pads a possessive"
 
 [make.lints.denial_tail]
 message = "{path} ends in a denial"
+
+[make.lints.table_width]
+message = "{path} has a wide table"
 
 [[make.overrides]]
 globs = ["Makefile"]
@@ -156,6 +171,9 @@ message = "{path} pads a possessive"
 [yaml.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[yaml.lints.table_width]
+message = "{path} has a wide table"
+
 [[yaml.overrides]]
 exclude = []
 globs = ["/tools/**"]
@@ -185,6 +203,9 @@ message = "{path} pads a possessive"
 
 [python.lints.denial_tail]
 message = "{path} ends in a denial"
+
+[python.lints.table_width]
+message = "{path} has a wide table"
 
 [[python.overrides]]
 exclude = []

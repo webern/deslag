@@ -23,7 +23,8 @@
 //! | verb | after: an adverb, or a verb or an auxiliary |
 //! | verb | before: a determiner or a pronoun |
 //! | adjective | after: an auxiliary; before: a noun |
-//! | adverb | after: a verb or an auxiliary; before: an adjective or an adverb, a verb or an auxiliary |
+//! | adverb | after: a verb or an auxiliary |
+//! | adverb | before: an adjective or an adverb, a verb or an auxiliary |
 //!
 //! Each cue was measured alone on EWT dev and the deslag dev gold set, and kept only where its
 //! words were right at least 93% of the time on EWT dev and 90% on deslag dev. Cues that were

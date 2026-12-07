@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "path": "README.md",
+      "lint": "table_width",
+      "report": "ERROR: deslag detected a wide table!\n\nREADME.md has 1 table wider than 20 characters.\n\nKeep the tables of README.md within 20 characters.\n\nThe wide tables:\n  line 3: a table 25 characters wide",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 18,
+          "end": 95,
+          "line": 3,
+          "column": 1,
+          "end_line": 5,
+          "end_column": 26,
+          "note": "a table 25 characters wide"
+        }
+      ]
+    }
+  ]
+}

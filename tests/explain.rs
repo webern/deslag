@@ -143,6 +143,8 @@ max_entries = 15
 max_width = 80
 min_entries = 5
 
+# table_width: off
+
 # verbs_no_nouns: off
 
 # verbs_nothing: off
@@ -181,6 +183,8 @@ max_entries = 15
 max_width = 80
 min_entries = 5
 
+# table_width: off
+
 # verbs_no_nouns: off
 
 # verbs_nothing: off
@@ -213,6 +217,8 @@ value = 20000
 # possessive_own: off
 
 # repo_layout: off
+
+# table_width: off
 
 # verbs_no_nouns: off
 
@@ -484,6 +490,8 @@ fn a_budget_in_the_frontmatter_is_the_last_layer() {
          # possessive_own: off\n\
          \n\
          # repo_layout: off\n\
+         \n\
+         # table_width: off\n\
          \n\
          # verbs_no_nouns: off\n\
          \n\

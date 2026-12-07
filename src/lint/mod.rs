@@ -16,6 +16,7 @@ pub mod not_at_all;
 pub mod pattern;
 pub mod possessive_own;
 pub mod repo_layout;
+pub mod table_width;
 pub mod verbs_no_nouns;
 pub mod verbs_nothing;
 
@@ -67,11 +68,13 @@ pub enum Lint {
     /// `denial_tail`: a sentence that ends in a `not` or `never` tail, as in `defined on the body,
     /// not on the transport coding`.
     DenialTail,
+    /// `table_width`: a Markdown table wider than its limit, read as raw text.
+    TableWidth,
 }
 
 impl Lint {
     /// Every lint, in the order they run on a file.
-    pub const ALL: [Lint; 11] = [
+    pub const ALL: [Lint; 12] = [
         Lint::MaxSizeBytes,
         Lint::MaxEmphasis,
         Lint::RepoLayout,
@@ -83,6 +86,7 @@ impl Lint {
         Lint::VerbsNothing,
         Lint::PossessiveOwn,
         Lint::DenialTail,
+        Lint::TableWidth,
     ];
 
     /// Its name: the key of its table in the config, and its id wherever a run is reported.
@@ -99,6 +103,7 @@ impl Lint {
             Lint::VerbsNothing => "verbs_nothing",
             Lint::PossessiveOwn => "possessive_own",
             Lint::DenialTail => "denial_tail",
+            Lint::TableWidth => "table_width",
         }
     }
 
@@ -134,9 +139,11 @@ impl Lint {
             | Lint::VerbsNothing
             | Lint::PossessiveOwn
             | Lint::DenialTail => Need::Sentences,
-            Lint::MaxEmphasis | Lint::BannedChars | Lint::BannedPhrases | Lint::Density => {
-                Need::Text
-            }
+            Lint::MaxEmphasis
+            | Lint::BannedChars
+            | Lint::BannedPhrases
+            | Lint::Density
+            | Lint::TableWidth => Need::Text,
         }
     }
 
@@ -170,6 +177,7 @@ impl Lint {
                 "A sentence must not end with a \"not\" or \"never\" tail, as in \"defined on the \
                  body, not on the transport coding\"."
             }
+            Lint::TableWidth => "A table must not be written on a line wider than its limit.",
         }
     }
 
@@ -188,6 +196,7 @@ impl Lint {
             Lint::VerbsNothing => &["with verbs whose object is nothing"],
             Lint::PossessiveOwn => &["with possessives padded with \"own\""],
             Lint::DenialTail => &["with sentences that end in a denial"],
+            Lint::TableWidth => &["with wide tables"],
         }
     }
 }
@@ -263,6 +272,8 @@ pub enum Violation {
     PossessiveOwn(possessive_own::Over),
     /// The file ends a sentence with a `not` or `never` tail.
     DenialTail(denial_tail::Over),
+    /// The file has a table wider than it is allowed.
+    TableWidth(table_width::Over),
 }
 
 impl Violation {
@@ -290,6 +301,7 @@ impl Violation {
             Violation::VerbsNothing(_) => Lint::VerbsNothing,
             Violation::PossessiveOwn(_) => Lint::PossessiveOwn,
             Violation::DenialTail(_) => Lint::DenialTail,
+            Violation::TableWidth(_) => Lint::TableWidth,
         }
     }
 
@@ -308,6 +320,7 @@ impl Violation {
             Violation::VerbsNothing(over) => verbs_nothing::marks(over),
             Violation::PossessiveOwn(over) => possessive_own::marks(over),
             Violation::DenialTail(over) => denial_tail::marks(over),
+            Violation::TableWidth(over) => table_width::marks(over),
         }
     }
 
@@ -328,6 +341,7 @@ impl Violation {
             Violation::VerbsNothing(_) => Vec::new(),
             Violation::PossessiveOwn(_) => Vec::new(),
             Violation::DenialTail(_) => Vec::new(),
+            Violation::TableWidth(_) => Vec::new(),
         }
     }
 
@@ -363,6 +377,9 @@ impl Violation {
             }
             Violation::DenialTail(over) => {
                 denial_tail::retain(over, keep).map(Violation::DenialTail)
+            }
+            Violation::TableWidth(over) => {
+                table_width::retain(over, keep).map(Violation::TableWidth)
             }
         }
     }
@@ -436,6 +453,7 @@ impl Finding {
             Violation::VerbsNothing(over) => verbs_nothing::render(&self.path, over),
             Violation::PossessiveOwn(over) => possessive_own::render(&self.path, over),
             Violation::DenialTail(over) => denial_tail::render(&self.path, over),
+            Violation::TableWidth(over) => table_width::render(&self.path, over),
         }
     }
 
@@ -857,6 +875,9 @@ pub(crate) fn check_text<'a>(
             Lint::DenialTail => {
                 denial_tail::check(&document, lints.denial_tail.as_ref()).map(Violation::DenialTail)
             }
+            Lint::TableWidth => {
+                table_width::check(&document, lints.table_width.as_ref()).map(Violation::TableWidth)
+            }
         };
         findings.extend(violation.map(|violation| Finding {
             path: relative.to_string(),
@@ -1057,6 +1078,23 @@ mod tests {
             blocks: Vec::new(),
             max_paragraph_chars: 700,
             max_item_chars: 300,
+            message: Some(message),
+        };
+        assert!(render("a.md", &over).contains(&filled));
+    }
+
+    #[test]
+    fn table_width_fills_every_name_it_lists() {
+        use super::table_width::{Over, PLACEHOLDERS, render};
+        let value = |name: &str| match name {
+            "path" => "a.md".to_string(),
+            "max_chars" => "100".to_string(),
+            _ => panic!("{name} has no test value"),
+        };
+        let (message, filled) = message_of(PLACEHOLDERS, value);
+        let over = Over {
+            tables: Vec::new(),
+            max_chars: 100,
             message: Some(message),
         };
         assert!(render("a.md", &over).contains(&filled));

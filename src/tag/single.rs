@@ -20,7 +20,8 @@
 //! | noun | before: a verb or an auxiliary, an adposition, a conjunction, or no word |
 //! | verb | before: a determiner or a pronoun; after: a pronoun |
 //! | adjective | after: an auxiliary, an adverb or a determiner; before: a noun |
-//! | adverb | after: a verb or an auxiliary; before: an adjective or an adverb, a verb or an auxiliary, or no word |
+//! | adverb | after: a verb or an auxiliary |
+//! | adverb | before: an adjective or an adverb, a verb or an auxiliary, or no word |
 //!
 //! "No word" is a next token that is not a word (punctuation, a number, a code span) or the end of
 //! the sentence. Most of the table is the prior pass's, and a noun after a determiner or a

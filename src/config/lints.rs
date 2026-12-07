@@ -83,6 +83,10 @@ pub struct Lints {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("since" = "0.0.7"))]
     pub denial_tail: Option<DenialTail>,
+    /// The widest a Markdown table may be.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("since" = "next"))]
+    pub table_width: Option<TableWidth>,
 }
 
 impl Lints {
@@ -100,6 +104,7 @@ impl Lints {
             Lint::VerbsNothing => self.verbs_nothing.is_some(),
             Lint::PossessiveOwn => self.possessive_own.is_some(),
             Lint::DenialTail => self.denial_tail.is_some(),
+            Lint::TableWidth => self.table_width.is_some(),
         }
     }
 
@@ -117,6 +122,7 @@ impl Lints {
             Lint::VerbsNothing => self.verbs_nothing = None,
             Lint::PossessiveOwn => self.possessive_own = None,
             Lint::DenialTail => self.denial_tail = None,
+            Lint::TableWidth => self.table_width = None,
         }
     }
 
@@ -133,6 +139,7 @@ impl Lints {
                     .and_then(BannedPhrases::invalid)
             })
             .or_else(|| self.density.as_ref().and_then(Density::invalid))
+            .or_else(|| self.table_width.as_ref().and_then(TableWidth::invalid))
             .or_else(|| self.unknown_placeholder())
     }
 
@@ -140,7 +147,7 @@ impl Lints {
     /// would print as written. The refusal names the placeholders the lint takes. The same lists
     /// fill the reports, so the two cannot differ.
     fn unknown_placeholder(&self) -> Option<String> {
-        let messages: [(&str, Option<&String>, &[&str]); 11] = [
+        let messages: [(&str, Option<&String>, &[&str]); 12] = [
             (
                 "max_size_bytes",
                 self.max_size_bytes
@@ -203,6 +210,11 @@ impl Lints {
                 "denial_tail",
                 self.denial_tail.as_ref().and_then(|s| s.message.as_ref()),
                 lint::denial_tail::PLACEHOLDERS,
+            ),
+            (
+                "table_width",
+                self.table_width.as_ref().and_then(|s| s.message.as_ref()),
+                lint::table_width::PLACEHOLDERS,
             ),
         ];
         messages.into_iter().find_map(|(lint, message, names)| {
@@ -293,6 +305,7 @@ impl Merge for Lints {
         self.verbs_nothing.merge(&over.verbs_nothing);
         self.possessive_own.merge(&over.possessive_own);
         self.denial_tail.merge(&over.denial_tail);
+        self.table_width.merge(&over.table_width);
     }
 }
 
@@ -983,6 +996,53 @@ impl Merge for DenialTail {
     }
 }
 
+/// `lints.table_width`: a file fails when a Markdown table is written on a line wider than
+/// `max_chars` characters.
+///
+/// Like `density`, the table itself turns the check on, with the default.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TableWidth {
+    /// The most characters a line of a table may hold, its indent and any quote or comment markers
+    /// included.
+    #[serde(default)]
+    #[schemars(range(min = 1), extend("default" = TableWidth::DEFAULT_MAX_CHARS))]
+    #[schemars(extend("since" = "next"))]
+    pub max_chars: Option<u64>,
+    /// Replaces the advice in the report. `{path}` and `{max_chars}` in it are replaced with the
+    /// file's path and its limit.
+    #[serde(default)]
+    #[schemars(extend("since" = "next"))]
+    pub message: Option<String>,
+}
+
+impl TableWidth {
+    /// The widest line of a table when none is set.
+    pub const DEFAULT_MAX_CHARS: u64 = 100;
+
+    /// The widest line of a table, or the default.
+    pub fn max_chars(&self) -> u64 {
+        self.max_chars.unwrap_or(Self::DEFAULT_MAX_CHARS)
+    }
+
+    /// Why these settings are unusable, or `None` when they are fine.
+    pub fn invalid(&self) -> Option<String> {
+        (self.max_chars == Some(0))
+            .then(|| "table_width.max_chars is 0, which no table can meet".to_string())
+    }
+}
+
+impl Merge for TableWidth {
+    fn merge(&mut self, over: &Self) {
+        if over.max_chars.is_some() {
+            self.max_chars = over.max_chars;
+        }
+        if over.message.is_some() {
+            self.message.clone_from(&over.message);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde::Deserialize;
@@ -991,7 +1051,7 @@ mod tests {
     use crate::lint;
 
     /// Every lint with a `message`, with the names it fills.
-    const LINTS: [(&str, &[&str]); 11] = [
+    const LINTS: [(&str, &[&str]); 12] = [
         ("max_size_bytes", lint::max_size_bytes::PLACEHOLDERS),
         ("max_emphasis", lint::max_emphasis::PLACEHOLDERS),
         ("repo_layout", lint::repo_layout::PLACEHOLDERS),
@@ -1003,6 +1063,7 @@ mod tests {
         ("verbs_nothing", lint::verbs_nothing::PLACEHOLDERS),
         ("possessive_own", lint::possessive_own::PLACEHOLDERS),
         ("denial_tail", lint::denial_tail::PLACEHOLDERS),
+        ("table_width", lint::table_width::PLACEHOLDERS),
     ];
 
     /// The settings of `lint` holding only `message`.

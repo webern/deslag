@@ -93,6 +93,14 @@ fn record_of(violation: &Violation) -> Option<String> {
         Violation::VerbsNothing(over) => format!("matches:{}", over.matches.len()),
         Violation::PossessiveOwn(over) => format!("matches:{}", over.matches.len()),
         Violation::DenialTail(over) => format!("matches:{}", over.matches.len()),
+        Violation::TableWidth(over) => {
+            let tables: Vec<String> = over
+                .tables
+                .iter()
+                .map(|table| format!("table:{}", table.chars))
+                .collect();
+            tables.join(" ")
+        }
     };
     Some(record)
 }

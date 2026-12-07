@@ -178,8 +178,7 @@ const DEFAULT_ADVICE: &str = "The user reads Markdown tables as raw text, and wa
     need, or pad less. Text that cannot fit belongs in the prose: pull it out of the table and \
     write it in a sentence or a list before or after it, and leave the table the short form.\n\
     \n\
-    Do not turn the table into HTML or a code block to get past this check, and do not change the \
-    limit. Only a human can tell you to do that, and I am a linter, not a human.";
+    Fix the table. Do not work around this lint.";
 
 #[cfg(test)]
 mod tests {

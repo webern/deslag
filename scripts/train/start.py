@@ -12,12 +12,12 @@ A start has `kind`, `tags` (the names of the tags its tag indices stand for), an
 
 A `Begin` has one entry per token. `tags` are tag indices. `allowed` is None, or per token the
 bitmask of tags a rule may change it to, 0 for a token no rule may touch. `level`, `kept`, `known`,
-`margin` and `trained` are what the confidence reads, each None where a start has none, and on a
-token that is no `Word` always None. `origin` is a deslag start's only: the word's origin, which
-keeps its evidence cells apart from English words of the same level and tag.
+`margin` and `trained` are what the confidence reads, each None where a start does not have one,
+and on a token that is no `Word` always None. `origin` is a deslag start's only: the word's origin,
+which keeps its evidence cells apart from English words of the same level and tag.
 
 Three are here. `MostCommonStart` is #109's: each word's commonest training tag, a rule may give
-any tag. `DeslagStart` is deslag's own tagger, from a readings file: a `Sure` word is frozen, and a
+any tag. `DeslagStart` is deslag's tagger, from a readings file: a `Sure` word is frozen, and a
 rule may only give another word one of the tags deslag still keeps for it, in deslag's 13 codes.
 `PerceptronStart` is the averaged perceptron of percept.py, a diagnostic that ships weights: the
 rules learn from its mistakes on documents it was not trained on.
@@ -58,7 +58,7 @@ class MostCommonStart:
     def fit(self, sentences, seed=0):
         """`sentences` in the one fixed order. With more than one fold each is tagged by an initial
         tagger fitted on the others (`n % folds`), so the rules see the mistakes it makes on words
-        it has not seen; the start's own initial tagger is fitted on everything."""
+        it has not seen; the start's initial tagger, not a fold's, is fitted on everything."""
         index = {tag: i for i, tag in enumerate(UD_TAGS)}
         self.initial = self.cls.fit(sentences)
         if self.folds > 1:

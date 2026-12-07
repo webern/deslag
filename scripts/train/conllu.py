@@ -8,14 +8,15 @@ how the exam aligns it (docs/design/exam.asbuilt.md); the lines of the words ins
 nodes (`1.1`), are skipped. A skeleton has one line per deslag token, every column but FORM and
 MISC `_`. An import is a skeleton whose `Word` lines carry `UPOS` and the MISC keys `Conf=`,
 `Score=` and `Kept=`. A readings file, which `deslag-exam readings` writes, is an import of
-deslag's own tagger, with `Gold=`, the gold tag as a deslag code, on the tokens the exam aligned
+deslag's tagger, with `Gold=`, the gold tag as a deslag code, on the tokens the exam aligned
 a gold word to.
 
 A training file says in its header that it may train: `# exam.trains = yes` in the comments of its
 first sentence. `deslag-exam tokens` and `readings` carry that line from their gold; a treebank
-file has none, so run.sh writes it from scripts/ewt/ewt.lock. `read_training` and
+file does not have it, so run.sh writes it from scripts/ewt/ewt.lock. `read_training` and
 `read_readings_training`, the readers of training files, refuse a file without it, and a silver
-batch the retired list names. The dev sets are read as gold, by `read_gold`, which checks nothing.
+batch the retired list names. The dev sets are read as gold, by `read_gold`, which does not check
+either.
 """
 
 import os
@@ -276,7 +277,7 @@ VERSION_KEY = "deslag_rules_version"
 
 def readings_version(path):
     """The deslag rules VERSION a readings file says it is of, from its first line,
-    `# deslag_rules_version = N`; a Failure if it has none."""
+    `# deslag_rules_version = N`; a Failure if it does not have one."""
     with open(path, encoding="utf-8", newline="") as f:
         first = f.readline().rstrip("\r\n")
     prefix = f"# {VERSION_KEY} = "

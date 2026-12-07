@@ -13,7 +13,7 @@ build, the tests or CI. Python 3, standard library only; run it with PYTHONHASHS
                  [--firings FILE]
 
 Starts. `most-common` is #109's: each word begins at its commonest training tag, in UD's 17 tags.
-`deslag` begins at deslag's own readings, from `deslag-exam readings` files (`--train` and `--tune-
+`deslag` begins at deslag's readings, from `deslag-exam readings` files (`--train` and `--tune-
 readings` take them, `tag` takes `--readings`): the rules speak in deslag's 13 codes, a `Sure` word
 is frozen, and a rule may give another word only a tag deslag keeps for it. A readings file's
 first line names the deslag rules VERSION it is of; the model records the one it trained on, and
@@ -313,7 +313,7 @@ def tag_sentence(model, sentence, readings=None, stats=None):
 def check_version(model, path):
     """A Failure unless the readings file at `path` is of the deslag rules VERSION `model` learned
     from, as its `meta` records: rules written for one version's readings must not read another's.
-    A model with no deslag start has no version, and checks nothing."""
+    A model with no deslag start does not have a version, and does not check the file."""
     if model.start.kind != "deslag":
         return
     have = readings_version(path)

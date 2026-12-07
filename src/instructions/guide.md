@@ -26,9 +26,10 @@ and read, such as AGENTS.md, CLAUDE.md, skills and design docs. Ask before addin
 writes, such as README.md. It also reads the comments of Rust, C, C++ and TOML code fences;
 `fences.languages = []` turns that off.
 
-`[rust]`, `[cpp]`, `[toml]`, `[make]` and `[yaml]` lint comments in those files; without the
-section they are not read. Keep one only where comments should meet prose's standard. Rust doc
-comments are read as Markdown, other comments as plain text.
+`[rust]`, `[cpp]`, `[toml]`, `[make]`, `[yaml]` and `[python]` lint comments in those files;
+without the section they are not read. Keep one only where comments should meet prose's standard.
+Rust doc comments are read as Markdown, other comments as plain text. `[python]` reads docstrings
+as doc comments.
 
 Keep generated and vendored code out. A pattern with `/` matches the path from the root, one without
 matches the file name anywhere, and `**` crosses directories. Without `globs`, every file of the

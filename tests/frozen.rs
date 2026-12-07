@@ -420,6 +420,7 @@ fn each_line_entry_of_the_fill_names_a_line_of_the_frozen_repo() {
         ("toml", "#"),
         ("make", "#"),
         ("yaml", "#"),
+        ("python", "#"),
     ] {
         assert_eq!(
             line(section),

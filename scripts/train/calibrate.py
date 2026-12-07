@@ -18,11 +18,11 @@ average-weight units):
   SURE_FLOOR of the time, counted from the highest margin down;
 - the Unsure threshold: the lowest margin from which the band of Likely words, from there up to
   the Sure threshold, is right at least LIKELY_FLOOR of the time, which is the floor
-  tests/gold/gates.toml sets for deslag's own Likely; a known word below it is Unsure;
+  tests/gold/gates.toml sets for deslag's Likely; a known word below it is Unsure;
 - the Kept width: the Unsure threshold, or the least width that keeps the gold tag of
   KEPT_FLOOR of the Unsure words, if that is wider.
 
-A word the training files never held is Unknown whatever its margin, so it takes no part in the
+A word the training files never held is Unknown whatever its margin, so it does not take part in the
 thresholds.
 """
 
@@ -144,7 +144,7 @@ def accuracy(rows_):
 
 def lowest_margin(known_rows, floor):
     """The lowest margin from which the rows at or above it are right at least `floor` of the
-    time, counted down from the highest; the rows' own margins are the candidates."""
+    time, counted down from the highest; the margins of those rows are the candidates."""
     ordered = sorted(known_rows, key=lambda r: -r[0])
     right = 0
     best = None

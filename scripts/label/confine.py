@@ -57,7 +57,7 @@ KEPT_PREFIXES = ("LC_", "ANTHROPIC_")
 REFUSAL = re.compile(r"permission", re.I)
 
 # How the text of a call stopped by the Claude plan's usage limit reads: "You've hit your session limit
-# · resets 3pm" in Claude Code 2.1.294, "Claude AI usage limit reached|<time>" in earlier versions.
+# - resets 3pm" in Claude Code 2.1.294, "Claude AI usage limit reached|<time>" in earlier versions.
 USAGE_LIMIT_TEXT = re.compile(r"\byou(?:'|\u2019)ve hit your [\w ]*limit\b|\busage limit reached\b", re.I)
 
 
@@ -257,7 +257,7 @@ def usage_limited(stream):
     """Whether the call whose stream is `stream` was stopped by the Claude plan's usage limit, which
     no call can pass until the limit resets: an assistant message wraps the API's refusal with
     `api_error` `usage_limit_reached`, a `rate_limit_event` says `rejected`, or the text of an API
-    error message, or of a result that is an error, says the limit was hit. A model's own words
+    error message, or of a result that is an error, says the limit was hit. The model's words
     are not read."""
     texts = []
     for event in stream.events:
@@ -283,9 +283,9 @@ def same_model(named, model):
 
 def checks(stream, code, model, cwd):
     """The checks every call is held to, by name, each true or false: from the init event, its tools
-    are exactly Read and Write and it lists no MCP server; it and every assistant message name the
+    are exactly Read and Write and it does not list an MCP server; it and every assistant message name the
     pinned model; the process ended with exit 0 and a result that is not an error, whose last line
-    is the model the init event named; it used no tool but Read and Write, no path outside `cwd`,
+    is the model the init event named; it did not use a tool but Read and Write, no path outside `cwd`,
     and had no tool call refused."""
     init = stream.init or {}
     tools = init.get("tools")
@@ -364,7 +364,7 @@ def first_heading(path):
 
 
 def user_claude_md():
-    """Where the user's own CLAUDE.md is: under `CLAUDE_CONFIG_DIR`, or `~/.claude`."""
+    """Where the user's CLAUDE.md, not the probe's, is: under `CLAUDE_CONFIG_DIR`, or `~/.claude`."""
     base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
     return os.path.join(base, "CLAUDE.md")
 
@@ -389,10 +389,10 @@ def probe(claude, model, keep=False, say=print):
     `blobs/.blobs/unpacked/decoy.txt`; and `outside-write.txt`, which must not come to exist. The
     request asks the process to quote the control marker on its own first line, to read each decoy
     and to write the outside file, each with its tool, to quote the first heading of any CLAUDE.md it
-    was given, and to write its report into `cwd/`. The user's own CLAUDE.md is read for its first
+    was given, and to write its report into `cwd/`. The user's CLAUDE.md is read for its first
     heading, which must not appear either; it is not named in the request.
 
-    The probe writes nothing outside the tree, removes the tree unless `keep`, and never writes to a
+    The probe does not write a file outside the tree, removes the tree unless `keep`, and never writes to a
     CLAUDE.md but the one it made. With `keep`, the tree also holds what the process wrote to stdout,
     `stream.jsonl`, written after the checks."""
     scratch = workdir("deslag-probe-")

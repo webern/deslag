@@ -8,8 +8,8 @@ tables the file's digit ranges are cut from.
     weights.py check  --weights src/tag/weights.txt [--model MODEL.json]
     weights.py same   --old OLD.json --new NEW.json
 
-The file is UTF-8 text, one fact to a line, all of it integers and words, so the Rust side parses no
-feature string. Fields in a line are separated by one tab.
+The file is UTF-8 text, one fact to a line, all of it integers and words, so the Rust side does not
+parse a feature string. Fields in a line are separated by one tab.
 
     deslag-weights 1                   the format
     rules_version <N>                  the tag rules the model learned from (RULES_VERSION in Rust)
@@ -223,7 +223,7 @@ def _span(pairs):
 
 
 def cutoff(margin, steps, what):
-    """The integer d with d / steps == margin, found with Python's own comparison and checked
+    """The integer d with d / steps == margin, found with Python's comparison and checked
     either side: d - 1 falls short and d + 1 goes over. A margin that no integer makes is a Failure,
     since Rust would then decide on a different rule than the floats did."""
     d = round(margin * steps)

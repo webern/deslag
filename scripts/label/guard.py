@@ -5,7 +5,7 @@ The runner accepts a sample by an allow-list. It resolves the real path of every
 symlinks and `..` followed, and checks before it opens any sample file. It accepts only:
 
 - a directory under the `.label` of this checkout (or `DESLAG_LABEL_ROOT`, for the tests), whose real
-  path names no holdout or treebank file;
+  path does not name a holdout or treebank file;
 - whose `sample.conllu` and `manifest.tsv` are files in that directory and not links out of it;
 - and that is either a skeleton with no manifest whose text is, byte for byte, what `deslag-exam
   tokens --gold tests/gold/dev.conllu` (or `owner.conllu`, as `# exam.from` says) writes now, or a
@@ -19,7 +19,7 @@ VERSION of the draw. A header with `part` must give both, in that form; a direct
 must say it is part NN; and the sample and the manifest, where both say one of the keys, must agree.
 
 A skeleton of a holdout gold says `# exam.split = holdout`, and is refused wherever it is. The gold
-flow's own `sample.conllu` mixes holdout in and keeps the split in its manifest; it is neither of the
+flow's `sample.conllu` mixes holdout in and keeps the split in its manifest; it is neither of the
 above and is refused. Files with more than one hard link are refused: the targets write fresh ones.
 
 The Rust `deslag-gold` stages refuse the same, so a directory that gets past here is checked again
@@ -130,7 +130,7 @@ def _manifest(path):
 
 def draw_header(directory):
     """The `key = value` pairs of the header of the manifest in the checked sample directory
-    `directory`, or None when it has no manifest (a skeleton of a gold)."""
+    `directory`, or None when it does not have a manifest (a skeleton of a gold)."""
     manifest = os.path.join(directory, "manifest.tsv")
     if not os.path.isfile(manifest):
         return None
@@ -151,7 +151,7 @@ def _own_file(real, name):
 
 def _check_part(real, header, says):
     """Checks the part header of a draw for labelling in the directory `real`, from its manifest's
-    `header` and its sample's `says`: none at all for a draw that was not dealt into parts, unless the
+    `header` and its sample's `says`: none for a draw that was not dealt into parts, unless the
     directory is named `part-NN`; otherwise `part = k of N` with k from 1 to N, k being NN in a
     directory so named, and a `tag_version`."""
     values = {}

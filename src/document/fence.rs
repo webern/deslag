@@ -22,7 +22,7 @@ use super::region_build::line_start;
 use super::skip::List;
 use super::{
     Block, BlockKind, Body, Document, Fences, Language, Piece, Reader, Stack, Surface, cpp_regions,
-    make_regions, markdown, rust_regions, toml_regions, yaml_regions,
+    make_regions, markdown, python_regions, rust_regions, toml_regions, yaml_regions,
 };
 
 /// Reads `source` as Markdown, and the comments of the fences `fences` asks for.
@@ -72,6 +72,8 @@ impl Language {
             "toml" => Some(Language::Toml),
             // Only a `Fences` that lists YAML reads one: the default of `[md]` does not.
             "yaml" | "yml" => Some(Language::Yaml),
+            // `[md]` cannot name Python, so no config reads a fence of it.
+            "python" | "py" => Some(Language::Python),
             _ => None,
         }
     }
@@ -115,6 +117,13 @@ impl Language {
                 };
                 let lists = |surface| List::new(Language::Yaml, reader.markup(surface));
                 yaml_regions::regions(text, surfaces, lists)
+            }
+            Language::Python => {
+                let reader = Reader::Python {
+                    surfaces: surfaces_of,
+                };
+                let lists = |surface| List::new(Language::Python, reader.markup(surface));
+                python_regions::regions(text, surfaces, lists)
             }
         }
     }
@@ -314,7 +323,7 @@ mod tests {
 
     #[test]
     fn the_info_string_names_a_language_by_its_first_word() {
-        use Language::{Cpp, Rust, Toml, Yaml};
+        use Language::{Cpp, Python, Rust, Toml, Yaml};
         for (info, language) in [
             ("rust", Some(Rust)),
             ("Rust", Some(Rust)),
@@ -353,7 +362,9 @@ mod tests {
             ("yml", Some(Yaml)),
             ("YAML", Some(Yaml)),
             ("yamlx", None),
-            ("python", None),
+            ("python", Some(Python)),
+            ("py", Some(Python)),
+            ("pythonx", None),
         ] {
             assert_eq!(Language::named(info), language, "{info:?}");
         }

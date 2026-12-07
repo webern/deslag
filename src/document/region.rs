@@ -14,10 +14,10 @@ use super::stack::Need;
 /// choice, as `Reader::markup` answers it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Surface {
-    /// A doc comment: `///` and `//!` lines, and `/** */` and `/*! */` blocks.
+    /// A doc comment: `///` and `//!` lines, `/** */` and `/*! */` blocks, and Python docstrings.
     DocComment,
-    /// Any other comment: `//` lines and `/* */` blocks, and the `#` lines of a TOML file or a
-    /// Makefile.
+    /// Any other comment: `//` lines and `/* */` blocks, and the `#` lines of a TOML, YAML or
+    /// Python file or a Makefile.
     Comment,
 }
 
@@ -84,7 +84,8 @@ pub(crate) struct Region {
 pub(crate) enum Carrier {
     /// A run of `//`, `///` or `//!` lines.
     LineComment(Frame),
-    /// A `/* */`, `/** */` or `/*! */` comment.
+    /// A `/* */`, `/** */` or `/*! */` comment, or a Python docstring, whose quotes are its opener
+    /// and its close.
     BlockComment {
         /// Its lines.
         frame: Frame,
@@ -200,8 +201,9 @@ impl Carrier {
     /// as the syntax of the comment. A Rust block comment nests, so it refuses `/*` as well as
     /// `*/`. A C one does not, and refusing `/*` there is harmless.
     ///
-    /// This is necessary and not sufficient: a fragment next to `*` or `/` can make `*/` with it.
-    /// Only reading the result again proves an edit.
+    /// This is necessary and not sufficient: a fragment next to `*` or `/` can make `*/` with it,
+    /// and a quote next to a docstring's closing quotes can close it early. Only reading the result
+    /// again proves an edit.
     pub fn accepts(&self, fragment: &str) -> bool {
         match self {
             Carrier::LineComment(_) | Carrier::Fence { .. } => true,

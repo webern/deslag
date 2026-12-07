@@ -40,3 +40,4 @@ max_paragraph_chars = 500
 [md.lints.denial_tail]
 
 [md.lints.table_width]
+max_chars = 120

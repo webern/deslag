@@ -18,25 +18,21 @@ included, so `--strict` works there; `tag` has no `--strict`, so that target sen
 `LABEL_TAG_FLAGS` instead. In `generate-label-cost` a `--limit N` in `LABEL_FLAGS` goes to the `tag`
 step, the only one that takes it, and the rest of `LABEL_FLAGS` to the `judge` step.
 
-| Step | `make` target | Writes |
+| Step | Command | Writes |
 |---|---|---|
-| smoke test | `generate-label-dev`, with the flags below | one batch, one voter |
-| request preview | `generate-label-dev`, with the flags below | nothing sent |
-| dev | `generate-label-dev` | `.label/dev/tags/<voter>.conllu` |
-| owner | `generate-label-owner` | `.label/owner/tags/<voter>.conllu` |
-| voters alone | `test-label` | each voter's score on its gold |
-| spaCy | `generate-label-spacy` | `tags/spacy.conllu` in both sets |
-| dev adjudication | `generate-label-judge-dev` | `merge/labelled.conllu` |
-| owner adjudication | `generate-label-judge-owner` | `merge/labelled.conllu` |
-| with spaCy | `generate-label-judge-dev`, with the flags below | `merge-spacy/` |
-| dev report | `generate-label-report-dev` | `report.txt`, `report.tsv` |
-| owner report | `generate-label-report-owner` | `report.txt`, `report.tsv` |
-| cost | `generate-label-cost` | `.label/draw500/cost.tsv` |
-| audit queue | `generate-label-audit` | `.label/draw500/merge/audit.conllu` |
+| smoke test | `make generate-label-dev LABEL_FLAGS="--voter qwen --limit 1"` | one batch, one voter |
+| request preview | `make generate-label-dev LABEL_FLAGS="--dry-run"` | nothing sent |
+| dev | `make generate-label-dev` | `.label/dev/tags/<voter>.conllu` |
+| owner | `make generate-label-owner` | `.label/owner/tags/<voter>.conllu` |
+| voters alone | `make test-label` | each voter's score on its gold |
+| spaCy | `make generate-label-spacy` | `tags/spacy.conllu` in both sets |
+| adjudication | `make generate-label-judge-dev`, `make generate-label-judge-owner` | `merge/labelled.conllu` |
+| with spaCy | `make generate-label-judge-dev`, with the flags below, after the plain merge | `merge-spacy/` |
+| report | `make generate-label-report-dev`, `make generate-label-report-owner` | `report.txt`, `report.tsv` |
+| cost | `make generate-label-cost` | `.label/draw500/cost.tsv` |
+| audit queue | `make generate-label-audit` | `.label/draw500/merge/audit.conllu` |
 
-The smoke test sets `LABEL_FLAGS="--voter qwen --limit 1"`, and the request preview
-`LABEL_FLAGS="--dry-run"`. The spaCy merge runs after the plain merge, with
-`LABEL_INTO=merge-spacy LABEL_FLAGS=--spacy`. A report of that variant sets
+The spaCy merge takes `LABEL_INTO=merge-spacy LABEL_FLAGS=--spacy`. A report of that variant adds
 `LABEL_INTO=merge-spacy LABEL_REPORT_FLAGS="--versus merge"`.
 
 The paired difference of the spaCy variant from the plain merge is

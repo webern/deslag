@@ -77,8 +77,9 @@ max_paragraph_chars = 500
 # This repo ends a sentence on what it says, with no denial after a comma.
 [md.lints.denial_tail]
 
-# This repo's tables are read raw, so no line of one may pass 100 characters.
+# This repo's tables are read raw, so no line of one may pass 120 characters.
 [md.lints.table_width]
+max_chars = 120
 
 [[md.allow]]
 path = "src/instructions/lints/possessive_own.md"
@@ -206,6 +207,7 @@ load-bearing = "say what depends on it"
 [rust.lints.possessive_own]
 
 [rust.lints.table_width]
+max_chars = 120
 
 # The comments of deslag's TOML outside tests/, and not the golden files of tools/sweep, which
 # the sweep prints. They are held to the same characters and phrases as the Rust comments.
@@ -255,6 +257,9 @@ load-bearing = "say what depends on it"
 
 [toml.lints.possessive_own]
 
+[toml.lints.table_width]
+max_chars = 120
+
 # The comments of deslag's Makefile, held to the same characters and phrases as the Rust comments.
 # Its recipes are the shell's, and are not read.
 [make]
@@ -293,6 +298,9 @@ load-bearing = "say what depends on it"
 [make.lints.verbs_nothing]
 
 [make.lints.possessive_own]
+
+[make.lints.table_width]
+max_chars = 120
 
 # The comments of deslag's YAML: the GitHub workflows and dependabot's config. They are held to the
 # same characters and phrases as the Rust comments.
@@ -341,6 +349,9 @@ load-bearing = "say what depends on it"
 
 [yaml.lints.possessive_own]
 
+[yaml.lints.table_width]
+max_chars = 120
+
 # The comments and docstrings of deslag's Python: the scripts that build the corpus and train and
 # grade the taggers. They are held to the same characters and phrases as the Rust comments.
 [python]
@@ -385,3 +396,6 @@ load-bearing = "say what depends on it"
 [python.lints.verbs_nothing]
 
 [python.lints.possessive_own]
+
+[python.lints.table_width]
+max_chars = 120

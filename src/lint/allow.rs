@@ -5,9 +5,9 @@
 //! file that equals it, and its lint finds something in that sentence. Only spaces, tabs and line
 //! breaks are folded in the comparison, and the markers of a block quote and the byte order mark
 //! that opens a file are no part of a sentence. A line break is a line feed, a CR and a line feed,
-//! or a lone CR in Markdown, which ends a line there. A lone CR ends a C++ `//` comment, a TOML,
-//! YAML or Python `#` comment and a line of a Python docstring, and is a character of its line in
-//! any other comment, as its reader reads it. Any other character must match exactly, a no-break
+//! or a lone CR in Markdown, which ends a line there. A lone CR ends a C++ or Go `//` comment, a
+//! TOML, YAML or Python `#` comment and a line of a Python docstring, and is a character of its line
+//! in any other comment, as its reader reads it. Any other character must match exactly, a no-break
 //! space included, so a character added to the sentence later stops it matching instead of riding
 //! along with the finding the entry was written for. The entry then drops each occurrence of its
 //! lint inside the sentence, and no other: the rest of the file stays judged, a verdict on the

@@ -14,7 +14,8 @@ use super::stack::Need;
 /// choice, as `Reader::markup` answers it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Surface {
-    /// A doc comment: `///` and `//!` lines, `/** */` and `/*! */` blocks, and Python docstrings.
+    /// A doc comment: `///` and `//!` lines, `/** */` and `/*! */` blocks, Python docstrings, and
+    /// in Go the comment that `go doc` shows for a declaration.
     DocComment,
     /// Any other comment: `//` lines and `/* */` blocks, and the `#` lines of a TOML, YAML or
     /// Python file or a Makefile.

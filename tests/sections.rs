@@ -1,8 +1,8 @@
-//! The code sections `[rust]`, `[toml]`, `[make]`, `[cpp]`, `[yaml]` and `[python]`: the files each
-//! selects, the comments it reads and what the config refuses at load. `ROWS` lists the sections, each rule
-//! is one test over it, and a rule only one language has is its own test. A test over `ROWS` passes
-//! when a row is missing, so `the_table_has_a_row_for_each_code_section` holds it to the schema, and
-//! every expected text is written out in its row. What the lints find in a comment is in
+//! The code sections `[rust]`, `[toml]`, `[make]`, `[cpp]`, `[yaml]`, `[python]` and `[go]`: the
+//! files each selects, the comments it reads and what the config refuses at load. `ROWS` lists the
+//! sections, each rule is one test over it, and a rule only one language has is its own test. A test
+//! over `ROWS` passes when a row is missing, so `the_table_has_a_row_for_each_code_section` holds it
+//! to the schema, and every expected text is written out in its row. What the lints find in a comment is in
 //! `tests/cases`.
 
 mod common;
@@ -70,7 +70,7 @@ struct Row {
     explained: S,
 }
 
-const ROWS: [Row; 6] = [
+const ROWS: [Row; 7] = [
     Row {
         name: "rust",
         file: "src/lib.rs",
@@ -378,6 +378,61 @@ const ROWS: [Row; 6] = [
             "# A 'plain' one.\ndef f():\n    \"\"\"Parses the \"quoted\" word.\"\"\"\n",
         ),
         explained: "# selected by [python]: yes\n",
+    },
+    Row {
+        name: "go",
+        file: "src/lib.go",
+        reads: "src/lib.go has 2 banned characters",
+        source: "// F is a doc \u{2014} comment.\nfunc F() {\n\t// A plain \u{2014} comment.\n\t_ = \"a \u{2014} string\"\n}\n",
+        doc_only: Some("  line 1: U+2014 em dash"),
+        comment_only: "  line 3: U+2014 em dash",
+        glob: "/src/**/*.go",
+        override_glob: "/src/other/**",
+        scoped: &[
+            ("src/other/mod.go", "// A \u{2014} dash, and we delve.\n"),
+            ("build.go", "// We delve.\n"),
+        ],
+        says: &[
+            "src/other/mod.go has 1 banned character",
+            "src/other/mod.go has 1 banned phrase",
+        ],
+        never_says: &["build.go", "src/lib.go"],
+        bad_globs: &[
+            "docs/**",
+            "src/**",
+            "*",
+            "*.{go,md}",
+            "a.go/",
+            "*.rs",
+            "go.mod",
+            "go.sum",
+        ],
+        refusal: "go.globs holds",
+        must_end_in: "end in .go",
+        good_globs: &["/src/**/*.go", "main.go"],
+        surface_sets: &[
+            &[],
+            &["doc_comment"],
+            &["comment"],
+            &["doc_comment", "comment"],
+        ],
+        lints_place: "go.lints",
+        override_place: "go.overrides[0].lints",
+        reads_surfaces: "[go] reads",
+        max_size_message: "invalid setting in deslag.toml: go.lints.max_size_bytes is on, but it needs the whole file, which only [md] reads; [go] reads the surfaces doc_comment and comment",
+        density_message: "invalid setting in deslag.toml: go.lints.density is on, but it needs prose, which the doc_comment and comment surfaces give; [go] reads no surface",
+        variants: "unknown variant `docstring`, expected `doc_comment` or `comment`",
+        both_message: "src/lib.go is selected by both [md] and [go]; narrow their globs so that one of them selects it, or exclude it from one of them\n",
+        alone: "src/a.go",
+        elsewhere: "elsewhere/a.go",
+        md_reads: &["notes.txt", "go.mod"],
+        no_section_message: "invalid setting in deslag.toml: no section reads .go files; add a [go] section to the config",
+        fix: (
+            "src/quote.go",
+            "// F parses the \u{201c}quoted\u{201d} word.\nfunc F() {\n\t// A \u{2018}plain\u{2019} one.\n\t_ = \"\u{2018}x\u{2019}\"\n}\n",
+            "// F parses the \"quoted\" word.\nfunc F() {\n\t// A 'plain' one.\n\t_ = \"\u{2018}x\u{2019}\"\n}\n",
+        ),
+        explained: "# selected by [go]: yes\n",
     },
 ];
 

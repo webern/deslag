@@ -68,6 +68,10 @@ pub fn repo(path: &Path, extension: &str) -> Repo {
     repo.write("Makefile", &format!("# {FILL_QUOTE}\n{}", space("#")));
     repo.write("a.yml", &format!("# {FILL_QUOTE}\n{}", space("#")));
     repo.write("a.py", &format!("# {FILL_QUOTE}\n{}", space("#")));
+    repo.write(
+        "a.go",
+        &format!("// {FILL_QUOTE}\n{}package a\n", space("//")),
+    );
     repo
 }
 

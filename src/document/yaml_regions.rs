@@ -341,7 +341,7 @@ mod tests {
         let mut found = Vec::new();
         for token in Scanner::new(StrInput::new(source)) {
             let token = token.ok()?;
-            if matches!(token.token_type(), TokenType::Comment(_)) {
+            if matches!(token.token_type(), TokenType::Comment { .. }) {
                 let span = token.span();
                 let at = |marker: granit_parser::Marker| {
                     marker

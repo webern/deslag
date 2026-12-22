@@ -854,6 +854,7 @@ mod tests {
             "YamlFile",
             "PythonFile",
             "GoFile",
+            "ShellFile",
             "OverrideFile",
         ] {
             let default = schema.pointer(&format!(

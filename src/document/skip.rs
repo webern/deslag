@@ -52,6 +52,8 @@ struct SkipFile {
     python: Table,
     #[serde(default)]
     go: Table,
+    #[serde(default)]
+    shell: Table,
 }
 
 #[derive(Debug, Deserialize)]
@@ -110,6 +112,9 @@ impl SkipFile {
             &file.go.lines,
             &file.go.separators,
             &file.go.directives,
+            &file.shell.lines,
+            &file.shell.separators,
+            &file.shell.directives,
         ];
         if lists.iter().any(|list| list.iter().any(String::is_empty)) {
             return Err("an entry is empty".to_string());
@@ -126,7 +131,8 @@ impl SkipFile {
             .chain(&file.make.directives)
             .chain(&file.yaml.directives)
             .chain(&file.python.directives)
-            .chain(&file.go.directives);
+            .chain(&file.go.directives)
+            .chain(&file.shell.directives);
         if let Some(label) = directives
             .into_iter()
             .find(|name| LABELS.contains(&name.as_str()))
@@ -179,6 +185,7 @@ impl List {
             Language::Yaml => &file.yaml,
             Language::Python => &file.python,
             Language::Go => &file.go,
+            Language::Shell => &file.shell,
         };
         List {
             file,
@@ -544,6 +551,7 @@ mod tests {
             yaml: Table::default(),
             python: Table::default(),
             go: Table::default(),
+            shell: Table::default(),
         });
         List {
             file,

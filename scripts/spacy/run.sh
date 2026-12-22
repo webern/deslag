@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Runs spaCy on deslag's own tokens, for the exam's file-import path. spaCy is the ceiling
+# Runs spaCy on deslag's tokens, for the exam's file-import path. spaCy is the ceiling
 # candidate: it runs offline in Python and its output is imported as a file, so it is graded on the
 # same tokens as every other tagger. Nothing in the build, the tests or CI reads or runs this.
 #

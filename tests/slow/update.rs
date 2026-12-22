@@ -1036,6 +1036,7 @@ fn comment_files() -> Vec<(String, &'static str, &'static str)> {
             "yaml" => ("data/sample.yml", "#"),
             "python" => ("data/sample.py", "#"),
             "go" => ("src/lib.go", "//"),
+            "shell" => ("data/sample.sh", "#"),
             other => panic!("[{other}] is a section the phrases are not tested over"),
         };
         files.push((section.to_string(), file, marker));

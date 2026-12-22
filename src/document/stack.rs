@@ -3,7 +3,7 @@
 use super::region::Markup;
 use super::{
     Document, Surface, cpp_regions, fence, go_regions, make_regions, plain, python_regions,
-    rust_regions, toml_regions, yaml_regions,
+    rust_regions, shell_regions, toml_regions, yaml_regions,
 };
 
 /// Names a language whose comments are read. The region readers, the skip list and [`Fences`] use
@@ -24,6 +24,8 @@ pub enum Language {
     Python,
     /// Go.
     Go,
+    /// The shell: sh, bash and zsh.
+    Shell,
 }
 
 impl Language {
@@ -37,15 +39,18 @@ impl Language {
             Language::Yaml => "yaml",
             Language::Python => "python",
             Language::Go => "go",
+            Language::Shell => "shell",
         }
     }
 
-    /// Whether a fence of this language has comments of `surface`. A TOML, Makefile or YAML comment
-    /// is never a doc comment; a Python docstring and a Go doc comment are.
+    /// Whether a fence of this language has comments of `surface`. A TOML, Makefile, YAML or
+    /// shell comment is never a doc comment; a Python docstring and a Go doc comment are.
     fn reads(self, surface: Surface) -> bool {
         match self {
             Language::Rust | Language::Cpp | Language::Python | Language::Go => true,
-            Language::Toml | Language::Make | Language::Yaml => surface == Surface::Comment,
+            Language::Toml | Language::Make | Language::Yaml | Language::Shell => {
+                surface == Surface::Comment
+            }
         }
     }
 }
@@ -66,8 +71,8 @@ impl Fences {
     /// Every language whose fenced code `[md]` reads by default, and both kinds of comment in each:
     /// what it reads when its config names no `fences`. TOML has the comment surface only, and the
     /// doc comment surface does not read a fence of it. A make fence is not read: no config names
-    /// one. YAML, Python and Go are not among them: a fence of one is read only when a `Fences`
-    /// names it.
+    /// one. YAML, Python, Go and the shell are not among them: a fence of one is read only when a
+    /// `Fences` names it.
     pub fn all() -> Fences {
         Fences {
             languages: vec![Language::Rust, Language::Cpp, Language::Toml],
@@ -122,14 +127,19 @@ pub enum Reader {
         /// The kinds of comment to read. The rest of the file is not read.
         surfaces: Vec<Surface>,
     },
+    /// A shell script: the `#` comments, as a region of prose for each run of them.
+    Shell {
+        /// The kinds of comment to read. The rest of the file is not read.
+        surfaces: Vec<Surface>,
+    },
 }
 
 impl Reader {
     /// What reads the text of a region of `surface`, which is fixed by the reader and the surface
     /// and by nothing else. A Rust doc comment is Markdown and its other comments are plain. A C or
-    /// C++ comment is plain, a doc comment too: Markdown reads a diagram in one as prose. A TOML or
-    /// Makefile or YAML comment is plain, and so is a Python comment or docstring. A Go comment is
-    /// plain, a doc comment too: its syntax is not Markdown.
+    /// C++ comment is plain, a doc comment too: Markdown reads a diagram in one as prose. A TOML,
+    /// Makefile, YAML or shell comment is plain, and so is a Python comment or docstring. A Go
+    /// comment is plain, a doc comment too: its syntax is not Markdown.
     pub(crate) fn markup(&self, surface: Surface) -> Markup {
         match (self, surface) {
             (Reader::Markdown { .. }, _) | (Reader::Rust { .. }, Surface::DocComment) => {
@@ -143,7 +153,8 @@ impl Reader {
                 | Reader::Make { .. }
                 | Reader::Yaml { .. }
                 | Reader::Python { .. }
-                | Reader::Go { .. },
+                | Reader::Go { .. }
+                | Reader::Shell { .. },
                 _,
             ) => Markup::Plain,
         }
@@ -188,6 +199,7 @@ impl Stack {
             Reader::Yaml { surfaces } => yaml_regions::read(self, surfaces, source),
             Reader::Python { surfaces } => python_regions::read(self, surfaces, source),
             Reader::Go { surfaces } => go_regions::read(self, surfaces, source),
+            Reader::Shell { surfaces } => shell_regions::read(self, surfaces, source),
         }
     }
 
@@ -211,7 +223,8 @@ impl Stack {
                 | Reader::Make { surfaces }
                 | Reader::Yaml { surfaces }
                 | Reader::Python { surfaces }
-                | Reader::Go { surfaces },
+                | Reader::Go { surfaces }
+                | Reader::Shell { surfaces },
                 _,
             ) => surfaces
                 .iter()
@@ -224,9 +237,10 @@ impl Stack {
         match need {
             Need::File => "the whole file, which only [md] reads".to_string(),
             Need::Sentences | Need::Text => match self.outer {
-                Reader::Toml { .. } | Reader::Make { .. } | Reader::Yaml { .. } => {
-                    "prose, which the comment surface gives".to_string()
-                }
+                Reader::Toml { .. }
+                | Reader::Make { .. }
+                | Reader::Yaml { .. }
+                | Reader::Shell { .. } => "prose, which the comment surface gives".to_string(),
                 _ => "prose, which the doc_comment and comment surfaces give".to_string(),
             },
         }
@@ -243,7 +257,8 @@ impl Stack {
             | Reader::Make { surfaces }
             | Reader::Yaml { surfaces }
             | Reader::Python { surfaces }
-            | Reader::Go { surfaces } => match surfaces.as_slice() {
+            | Reader::Go { surfaces }
+            | Reader::Shell { surfaces } => match surfaces.as_slice() {
                 [] => "no surface".to_string(),
                 [only] => format!("the {} surface", only.name()),
                 several => {
@@ -301,6 +316,7 @@ impl Stack {
             | Reader::Yaml { surfaces }
             | Reader::Python { surfaces }
             | Reader::Go { surfaces }
+            | Reader::Shell { surfaces }
                 if surfaces.is_empty() =>
             {
                 "nothing".to_string()
@@ -311,7 +327,8 @@ impl Stack {
             | Reader::Make { surfaces }
             | Reader::Yaml { surfaces }
             | Reader::Python { surfaces }
-            | Reader::Go { surfaces } => {
+            | Reader::Go { surfaces }
+            | Reader::Shell { surfaces } => {
                 let each: Vec<String> = surfaces
                     .iter()
                     .map(|surface| {
@@ -346,6 +363,7 @@ mod tests {
             Language::Yaml,
             Language::Python,
             Language::Go,
+            Language::Shell,
         ] {
             match language {
                 Language::Rust | Language::Cpp | Language::Toml => {
@@ -361,6 +379,8 @@ mod tests {
                 Language::Python => assert!(!all.languages.contains(&language)),
                 // Nor of Go, which `[md]` cannot name.
                 Language::Go => assert!(!all.languages.contains(&language)),
+                // Nor of the shell, which `[md]` cannot name.
+                Language::Shell => assert!(!all.languages.contains(&language)),
             }
         }
         for surface in [Surface::DocComment, Surface::Comment] {

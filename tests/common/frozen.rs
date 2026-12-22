@@ -72,6 +72,7 @@ pub fn repo(path: &Path, extension: &str) -> Repo {
         "a.go",
         &format!("// {FILL_QUOTE}\n{}package a\n", space("//")),
     );
+    repo.write("a.sh", &format!("# {FILL_QUOTE}\n{}", space("#")));
     repo
 }
 

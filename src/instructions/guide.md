@@ -26,8 +26,8 @@ and read, such as AGENTS.md, CLAUDE.md, skills and design docs. Ask before addin
 writes, such as README.md. It also reads the comments of Rust, C, C++ and TOML code fences;
 `fences.languages = []` turns that off.
 
-`[rust]`, `[cpp]`, `[toml]`, `[make]`, `[yaml]`, `[python]` and `[go]` lint comments in those
-files; without the section they are not read. Keep one only where comments should meet prose's
+`[rust]`, `[cpp]`, `[toml]`, `[make]`, `[yaml]`, `[python]`, `[go]` and `[shell]` lint comments in
+those files; without the section they are not read. Keep one only where comments should meet prose's
 standard. Rust doc comments are read as Markdown, other comments as plain text. `[python]` reads
 docstrings as doc comments.
 

@@ -34,6 +34,8 @@ mod region_build;
 pub mod rust;
 mod rust_regions;
 mod sentences;
+mod shell;
+mod shell_regions;
 mod skip;
 mod stack;
 mod tokens;

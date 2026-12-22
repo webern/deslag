@@ -22,7 +22,8 @@ use super::region_build::line_start;
 use super::skip::List;
 use super::{
     Block, BlockKind, Body, Document, Fences, Language, Piece, Reader, Stack, Surface, cpp_regions,
-    go_regions, make_regions, markdown, python_regions, rust_regions, toml_regions, yaml_regions,
+    go_regions, make_regions, markdown, python_regions, rust_regions, shell_regions, toml_regions,
+    yaml_regions,
 };
 
 /// Reads `source` as Markdown, and the comments of the fences `fences` asks for.
@@ -76,6 +77,8 @@ impl Language {
             "python" | "py" => Some(Language::Python),
             // As with YAML, only a `Fences` that lists Go reads one.
             "go" | "golang" => Some(Language::Go),
+            // Nor can `[md]` name the shell. A `console` fence is a transcript and no script.
+            "sh" | "bash" | "zsh" | "shell" => Some(Language::Shell),
             _ => None,
         }
     }
@@ -133,6 +136,13 @@ impl Language {
                 };
                 let lists = |surface| List::new(Language::Go, reader.markup(surface));
                 go_regions::regions(text, surfaces, lists)
+            }
+            Language::Shell => {
+                let reader = Reader::Shell {
+                    surfaces: surfaces_of,
+                };
+                let lists = |surface| List::new(Language::Shell, reader.markup(surface));
+                shell_regions::regions(text, surfaces, lists)
             }
         }
     }
@@ -332,7 +342,7 @@ mod tests {
 
     #[test]
     fn the_info_string_names_a_language_by_its_first_word() {
-        use Language::{Cpp, Go, Python, Rust, Toml, Yaml};
+        use Language::{Cpp, Go, Python, Rust, Shell, Toml, Yaml};
         for (info, language) in [
             ("rust", Some(Rust)),
             ("Rust", Some(Rust)),
@@ -378,6 +388,12 @@ mod tests {
             ("golang", Some(Go)),
             ("Go", Some(Go)),
             ("gox", None),
+            ("sh", Some(Shell)),
+            ("bash", Some(Shell)),
+            ("zsh", Some(Shell)),
+            ("shell", Some(Shell)),
+            ("shellx", None),
+            ("console", None),
         ] {
             assert_eq!(Language::named(info), language, "{info:?}");
         }

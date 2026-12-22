@@ -108,3 +108,24 @@ lines = [
   "nosec",
   ">>> ",
 ]
+
+[shell]
+# A line that holds one of these anywhere in it is not prose, all of it, a reason after a directive
+# too: the editors' lines, the keywords of version control, the directives of shellcheck, and the
+# options that the batch systems Slurm, PBS and LSF read. An entry is long enough that prose about
+# the tool does not hold it. shfmt does not read a directive in a comment.
+lines = [
+  "-*-",
+  "vim: ",
+  "$Id$",
+  "$Id:",
+  "shellcheck disable=",
+  "shellcheck enable=",
+  "shellcheck source=",
+  "shellcheck source-path=",
+  "shellcheck shell=",
+  "shellcheck external-sources=",
+  "SBATCH -",
+  "PBS -",
+  "BSUB -",
+]

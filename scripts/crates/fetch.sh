@@ -22,9 +22,9 @@
 # <dest> as it was. The last step removes the old stamp, then <dest>, moves the scratch copy into
 # place, and moves its stamp in last. Those are several commands, not one atomic swap, and that is
 # safe: the stamp is gone before <dest> is touched and comes back only after <dest> is whole, so a
-# run killed anywhere in between leaves no stamp, and the next fetch vendors again. The scratch
-# directory goes when the script exits; one left by a killed run is named .crates.new.*, and the
-# next fetch and `make clean-crates` remove it.
+# run killed anywhere in between does not leave a stamp, and the next fetch vendors again. The
+# scratch directory goes when the script exits; one left by a killed run is named .crates.new.*, and
+# the next fetch and `make clean-crates` remove it.
 #
 # `cargo vendor` prints a config snippet for .cargo/config.toml on stdout; it is discarded, and
 # nothing here ever points cargo at the vendored copy.
@@ -89,7 +89,7 @@ fetch() {
     cp "$lock" "$scratch/stamp"
     mkdir -p "$(dirname "$out")"
     # Not atomic, and safe: the stamp goes first and comes back last, so a run killed anywhere here
-    # leaves none, and the next fetch vendors again.
+    # does not leave a stamp, and the next fetch vendors again.
     rm -f "$stamp"
     rm -rf "$out"
     mv "$scratch/vendor" "$out"

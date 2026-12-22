@@ -12,6 +12,10 @@
 //! `(*/)#` of zsh, so it is text. So is the `#` of zsh flags, such as `(#i)`: right after a `(`,
 //! with a `)` before any blank.
 //!
+//! A `(` in a word opens a group of a pattern, such as `^([^ #]+)` or `*( |#)`, where a blank does
+//! not end the word and a `#` is text. So does any `(` in a pattern of a `case` or in the word
+//! after a `=~`, `=`, `==` or `!=`. The exceptions are an array, `a=( )`, and a process, `<( )`.
+//!
 //! What a later line depends on:
 //!
 //! - The `)` that ends a pattern of a `case` does not close a `(`, so the parts of a `case` are
@@ -22,7 +26,8 @@
 //!   time the text ends in one, the scan goes back and reads its opener as text.
 //!
 //! The `#!` line is not reported, nor is a first line of `#compdef` or `#autoload`, which zsh reads
-//! as it does a `#!`.
+//! as it does a `#!`. A line of options for a batch system, such as `#SBATCH --time=1:00`, is not
+//! reported either.
 
 use std::collections::HashMap;
 use std::ops::Range;
@@ -31,6 +36,9 @@ use super::text_start;
 
 /// How a first line starts that is for the system or for zsh, and no comment.
 const FIRST_LINES: [&[u8]; 3] = [b"#!", b"#compdef", b"#autoload"];
+
+/// How a line of options for Slurm, PBS or LSF starts.
+const BATCH_OPTIONS: [&[u8]; 3] = [b"#SBATCH", b"#PBS", b"#BSUB"];
 
 /// The byte range of each `#` comment of `source`, a whole file, as [`comments_in`] gives them.
 pub(super) fn comments(source: &str) -> Vec<Range<usize>> {
@@ -48,9 +56,10 @@ pub(super) fn comments_in(source: &str, lines: Range<usize>, indent: usize) -> V
 /// What is open around a byte. With none open, the byte is in the commands of the script.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Frame {
-    /// The commands in `( )` or `$( )`. The words of an array and a pattern in parentheses are
-    /// read as commands too.
+    /// The commands in `( )` or `$( )`. The words of an array are read as commands too.
     Paren,
+    /// A group of a pattern, in `( )`.
+    Group,
     /// The commands in backticks. A second backtick always closes the first, so no more than one
     /// is open.
     Tick,
@@ -89,12 +98,22 @@ struct HereDoc {
 /// What the scan goes back to if the text ends in a string, a `${ }` or a `(( ))`.
 #[derive(Debug)]
 struct Mark {
-    /// Where the outermost such frame opened.
+    /// Where the opener of the outermost such frame ends.
     at: usize,
     /// How many frames were open around it, and how many comments were found before it.
     depth: usize,
     found: usize,
-    here_docs: Vec<HereDoc>,
+    /// How many here-documents were read before it, and how many of those had their body skipped.
+    here_docs: usize,
+    skipped: usize,
+}
+
+/// Where a search from `from` stopped. A search from anywhere between the two stops there too, so
+/// many searches on one line read it once.
+#[derive(Debug, Clone, Copy)]
+struct Stop {
+    from: usize,
+    at: usize,
 }
 
 struct Scan<'a> {
@@ -111,10 +130,21 @@ struct Scan<'a> {
     comment: bool,
     /// Whether a command may start here. A word starts where a comment or a command may.
     command: bool,
+    /// Whether this is in the word after an operator such as `=~`, which is a pattern.
+    pattern: bool,
+    /// Every here-document so far, and how many of them had their body skipped. The rest wait for
+    /// the next line.
     here_docs: Vec<HereDoc>,
-    /// Where the last line of each text starts, as [`Scan::line`] reads it, for `<<` and for `<<-`.
-    /// It is made for the first here-document.
-    last_lines: Option<[HashMap<&'a [u8], usize>; 2]>,
+    skipped: usize,
+    /// Where each line starts, by its text as [`Scan::line`] reads it, for `<<` and for `<<-`. It
+    /// is made for the first here-document.
+    lines: Option<[HashMap<&'a [u8], Vec<usize>>; 2]>,
+    /// The last searches for the `)` of zsh flags after a `${`, for the `]` of a subscript, for the
+    /// `)` of flags after a `(`, and for the backtick that closes the open one.
+    flags_stop: Option<Stop>,
+    subscript_stop: Option<Stop>,
+    group_stop: Option<Stop>,
+    tick_stop: Option<Stop>,
     /// Set while a string, a `${ }` or a `(( ))` is open.
     mark: Option<Mark>,
     found: Vec<Range<usize>>,
@@ -128,6 +158,19 @@ fn ends_word(byte: u8) -> bool {
     is_blank(byte) || matches!(byte, b'\n' | b';' | b'&' | b'|' | b'(' | b')' | b'<' | b'>')
 }
 
+/// Whether `comment` gives an option to a batch system: its name, a blank and an option.
+fn is_batch_options(comment: &[u8]) -> bool {
+    BATCH_OPTIONS.iter().any(|name| {
+        comment.strip_prefix(*name).is_some_and(|rest| {
+            let option = rest.trim_ascii_start();
+            let letters = option.strip_prefix(b"--").or(option.strip_prefix(b"-"));
+            option.len() < rest.len()
+                && letters
+                    .is_some_and(|letters| letters.first().is_some_and(u8::is_ascii_alphabetic))
+        })
+    })
+}
+
 impl<'a> Scan<'a> {
     fn new(text: &'a [u8], begin: usize, indent: usize) -> Scan<'a> {
         let mut scan = Scan {
@@ -139,12 +182,18 @@ impl<'a> Scan<'a> {
             tick: None,
             comment: true,
             command: true,
+            pattern: false,
             here_docs: Vec::new(),
-            last_lines: None,
+            skipped: 0,
+            lines: None,
+            flags_stop: None,
+            subscript_stop: None,
+            group_stop: None,
+            tick_stop: None,
             mark: None,
             found: Vec::new(),
         };
-        let (first, _) = scan.line(begin, false);
+        let first = scan.line(begin, scan.line_end(begin), false);
         if FIRST_LINES.iter().any(|start| first.starts_with(start)) {
             scan.at = scan.line_end(begin);
         }
@@ -156,8 +205,10 @@ impl<'a> Scan<'a> {
         if let Some(mark) = self.mark.take() {
             self.truncate(mark.depth);
             self.found.truncate(mark.found);
-            self.here_docs = mark.here_docs;
-            self.at = mark.at + 1;
+            self.here_docs.truncate(mark.here_docs);
+            self.skipped = mark.skipped;
+            self.pattern = false;
+            self.at = mark.at;
             self.mid_word();
             self.read_rest();
         }
@@ -168,6 +219,7 @@ impl<'a> Scan<'a> {
         while let Some(&byte) = self.text.get(self.at) {
             match self.stack.last().copied() {
                 None | Some(Frame::Paren | Frame::Tick | Frame::Case(_)) => self.in_commands(byte),
+                Some(Frame::Group) => self.in_group(byte),
                 Some(Frame::Double) => self.in_double(byte),
                 Some(Frame::Param { quotes, in_double }) => self.in_param(byte, quotes, in_double),
                 Some(Frame::Arith { depth, in_double }) => self.in_arith(byte, depth, in_double),
@@ -181,6 +233,7 @@ impl<'a> Scan<'a> {
             && !matches!(byte, b'\n' | b'#')
         {
             self.set_part(Part::Pattern);
+            self.command = false;
             if byte == b'(' {
                 self.at += 1;
                 self.comment = !self.at_flags();
@@ -227,7 +280,7 @@ impl<'a> Scan<'a> {
             b'&' | b'|' => {
                 self.at += 1;
                 self.comment = false;
-                self.command = true;
+                self.command = !self.is_pattern();
             }
             b'<' if self.peek(1) == Some(b'<') => self.queue_here_doc(),
             b'<' | b'>' => {
@@ -237,8 +290,30 @@ impl<'a> Scan<'a> {
             _ if is_blank(byte) => {
                 self.at += 1;
                 self.comment = true;
+                self.pattern = false;
             }
             _ => self.word(),
+        }
+    }
+
+    /// Reads a byte of a group. A group that its line does not close was no pattern, so the lines
+    /// after it are read as commands.
+    fn in_group(&mut self, byte: u8) {
+        match byte {
+            b'\\' => self.at += 2,
+            b'\n' => {
+                let groups = self.stack.iter_mut().rev();
+                for frame in groups.take_while(|frame| **frame == Frame::Group) {
+                    *frame = Frame::Paren;
+                }
+            }
+            b'(' => self.open(Frame::Group, 1),
+            b')' => self.close(1),
+            b'\'' => self.quote(1, false, true),
+            b'"' => self.open(Frame::Double, 1),
+            b'$' if self.peek(1) == Some(b'\'') => self.quote(2, true, true),
+            b'$' | b'`' => self.expand(false),
+            _ => self.at += 1,
         }
     }
 
@@ -326,10 +401,12 @@ impl<'a> Scan<'a> {
     /// text, as in `"${x:-it's}"`, unless the operator after the name takes a pattern.
     fn open_param(&mut self, in_double: bool) {
         let mut name = self.at + 2;
-        if self.text.get(name) == Some(&b'(')
-            && let Some(end) = self.find_on_line(name, b')')
-        {
-            name = end + 1;
+        if self.text.get(name) == Some(&b'(') {
+            let end = self.seek(self.flags_stop, name, |byte| matches!(byte, b')' | b'\n'));
+            self.flags_stop = Some(end);
+            if self.text.get(end.at) == Some(&b')') {
+                name = end.at + 1;
+            }
         }
         let prefix = usize::from(matches!(self.text.get(name), Some(b'#' | b'!')));
         let mut operator = name + prefix;
@@ -341,10 +418,14 @@ impl<'a> Scan<'a> {
             // A parameter with a name of one special character, such as `@`.
             operator += 1;
         }
-        if self.text.get(operator) == Some(&b'[')
-            && let Some(end) = self.find_on_line(operator, b']')
-        {
-            operator = end + 1;
+        if self.text.get(operator) == Some(&b'[') {
+            let end = self.seek(self.subscript_stop, operator, |byte| {
+                matches!(byte, b']' | b'\n')
+            });
+            self.subscript_stop = Some(end);
+            if self.text.get(end.at) == Some(&b']') {
+                operator = end.at + 1;
+            }
         }
         let pattern = matches!(
             self.text.get(operator),
@@ -354,36 +435,53 @@ impl<'a> Scan<'a> {
         self.open(Frame::Param { quotes, in_double }, name + prefix - self.at);
     }
 
-    /// Opens a `(`, or a `((` at the start of a word. A `(` in a word opens an array or a pattern,
-    /// whose first word is no command, unless it is the `<(` or `>(` of a process.
+    /// Opens a `(`: a group of a pattern, commands, an array, or the `((` of arithmetic.
     fn open_paren(&mut self) {
+        let before = self.text[self.begin..self.at].last();
         let word_start = self.comment || self.command;
+        let nested = matches!(before, Some(b'=' | b'<' | b'>'));
+        if self.is_pattern() || !(word_start || nested) {
+            self.open(Frame::Group, 1);
+            return;
+        }
         if word_start && self.peek(1) == Some(b'(') {
             let (depth, in_double) = (0, false);
             self.open(Frame::Arith { depth, in_double }, 2);
             return;
         }
-        let process = self.at > self.begin && matches!(self.text[self.at - 1], b'<' | b'>');
+        // The first word of an array is no command.
+        self.command = word_start || before != Some(&b'=');
         self.open(Frame::Paren, 1);
         self.comment = !self.at_flags();
-        self.command = word_start || process;
+    }
+
+    /// Whether a `(` here opens a group, since this is in a pattern.
+    fn is_pattern(&self) -> bool {
+        self.pattern || self.stack.last() == Some(&Frame::Case(Part::Pattern))
     }
 
     /// Reads a `)`, which ends a pattern of a `case` or closes the nearest `(`. A `case` that has
-    /// not met its `esac` is closed with the `(` around it. A `)` with no `(` is text.
+    /// not met its `esac` is closed, with the `(` around it if there is one. A `)` with no `(` is
+    /// text.
     fn close_paren(&mut self) {
         self.at += 1;
         if self.stack.last() == Some(&Frame::Case(Part::Pattern)) {
+            // In zsh a pattern may go on after a group, as in `(a|b)*)`. No command starts so.
+            if matches!(self.peek(0), Some(b'*' | b'?' | b'|')) {
+                self.mid_word();
+                return;
+            }
             self.set_part(Part::Body);
             self.command_start();
             return;
         }
         let around = |frame: &Frame| !matches!(frame, Frame::Case(_));
-        if let Some(open) = self.stack.iter().rposition(around)
-            && self.stack[open] == Frame::Paren
-        {
-            self.truncate(open);
-        }
+        let open = self.stack.iter().rposition(around);
+        self.truncate(match open {
+            Some(open) if self.stack[open] == Frame::Paren => open,
+            Some(open) => open + 1,
+            None => 0,
+        });
         self.mid_word();
     }
 
@@ -410,6 +508,15 @@ impl<'a> Scan<'a> {
             (b"esac", Some(Part::Pattern)) => self.pop(),
             (b"esac", Some(Part::Body)) if command => self.pop(),
             (b"case", _) if command => self.stack.push(Frame::Case(Part::Subject)),
+            (b"=~" | b"=" | b"==" | b"!=", _) => {
+                self.at += len;
+                while matches!(self.peek(0), Some(b' ' | b'\t')) {
+                    self.at += 1;
+                    self.comment = true;
+                }
+                self.pattern = true;
+                return;
+            }
             // After the name of a function, a `{` is not where a command may start.
             (b"{", _) => self.command = true,
             (
@@ -424,18 +531,23 @@ impl<'a> Scan<'a> {
         self.at += len;
     }
 
+    /// Reads a comment, up to the end of the line, or of the commands in backticks it is in.
     fn take_comment(&mut self) {
-        let mut end = self.line_end(self.at);
-        // A backtick ends the commands it closes, and a comment in them.
-        if self.tick.is_some()
-            && let Some(tick) = self.find_on_line(self.at, b'`')
-        {
-            end = tick;
+        let start = self.at;
+        while let Some(byte) = self.peek(0) {
+            match byte {
+                b'\n' => break,
+                b'`' if self.tick.is_some() => break,
+                // An escaped backtick is one of the comment.
+                b'\\' if self.tick.is_some() && self.peek(1) == Some(b'`') => self.at += 2,
+                _ => self.at += 1,
+            }
         }
-        let line = &self.text[self.at..end];
+        let line = &self.text[start..self.at];
         let line = line.strip_suffix(b"\r").unwrap_or(line);
-        self.found.push(self.at..self.at + line.len());
-        self.at = end;
+        if !is_batch_options(line) {
+            self.found.push(start..start + line.len());
+        }
     }
 
     /// Skips a string whose `'` ends the opener, `width` bytes from here, or only the opener if the
@@ -499,55 +611,82 @@ impl<'a> Scan<'a> {
         }
     }
 
-    /// Skips the body of each here-document that is waiting, at the start of a line. The search for
-    /// an end line is made only when there is one, so the scan stays linear.
+    /// Skips the body of each here-document that is waiting, at the start of a line. In backticks
+    /// the end line may stop at the backtick that closes them, and no body goes past it.
     fn skip_here_docs(&mut self) {
-        for here_doc in std::mem::take(&mut self.here_docs) {
-            if self.last_lines.is_none() {
-                self.last_lines = Some([self.last_lines(false), self.last_lines(true)]);
-            }
-            let last = self
-                .last_lines
-                .as_ref()
-                .and_then(|lines| lines[usize::from(here_doc.tabs)].get(here_doc.end.as_slice()));
-            if last.is_none_or(|last| *last < self.at) {
-                continue;
-            }
-            while self.at < self.text.len() {
-                let (line, next) = self.line(self.at, here_doc.tabs);
-                self.at = next;
-                if line == here_doc.end {
-                    break;
-                }
+        while let Some(here_doc) = self.here_docs.get(self.skipped).cloned() {
+            self.skipped += 1;
+            let lines = match self.lines.take() {
+                Some(lines) => lines,
+                None => [self.lines(false), self.lines(true)],
+            };
+            let end_line = lines[usize::from(here_doc.tabs)]
+                .get(here_doc.end.as_slice())
+                .and_then(|starts| {
+                    let next = starts.partition_point(|start| *start < self.at);
+                    starts.get(next).copied()
+                });
+            self.lines = Some(lines);
+            let tick = self.tick.map(|_| self.closing_tick());
+            if let Some(start) = end_line.filter(|start| tick.is_none_or(|tick| *start < tick.from))
+            {
+                self.at = (self.line_end(start) + 1).min(self.text.len());
+            } else if let Some(tick) = tick
+                && tick.from >= self.at
+                && self.line(tick.from, tick.at, here_doc.tabs) == here_doc.end
+            {
+                self.at = tick.at;
             }
         }
     }
 
-    /// Where the last line of each text starts.
-    fn last_lines(&self, tabs: bool) -> HashMap<&'a [u8], usize> {
-        let mut lines = HashMap::new();
+    /// The backtick that closes the open one, and in `from` where its line starts, for a scan at
+    /// the start of a line.
+    fn closing_tick(&mut self) -> Stop {
+        if let Some(stop) = self.tick_stop.filter(|stop| stop.at >= self.at) {
+            return stop;
+        }
+        let mut stop = Stop {
+            from: self.at,
+            at: self.at,
+        };
+        while let Some(byte) = self.text.get(stop.at) {
+            match byte {
+                b'`' => break,
+                b'\\' if self.text.get(stop.at + 1) != Some(&b'\n') => stop.at += 2,
+                b'\n' => {
+                    stop.at += 1;
+                    stop.from = stop.at;
+                }
+                _ => stop.at += 1,
+            }
+        }
+        stop.at = stop.at.min(self.text.len());
+        self.tick_stop = Some(stop);
+        stop
+    }
+
+    /// Where each line starts, by its text.
+    fn lines(&self, tabs: bool) -> HashMap<&'a [u8], Vec<usize>> {
+        let mut lines: HashMap<_, Vec<usize>> = HashMap::new();
         let mut at = self.begin;
         while at < self.text.len() {
-            let (line, next) = self.line(at, tabs);
-            lines.insert(line, at);
-            at = next;
+            let end = self.line_end(at);
+            lines.entry(self.line(at, end, tabs)).or_default().push(at);
+            at = end + 1;
         }
         lines
     }
 
-    /// The line that starts at `at`, without the indent that is not the script's, its leading tabs
-    /// if `tabs`, and its line break; and where the next line starts.
-    fn line(&self, at: usize, tabs: bool) -> (&'a [u8], usize) {
-        let end = self.line_end(at);
-        let line = &self.text[at..end];
-        let mut line = line.strip_suffix(b"\r").unwrap_or(line);
-        for _ in 0..self.indent {
-            line = line.strip_prefix(b" ").unwrap_or(line);
-        }
-        while tabs && let Some(rest) = line.strip_prefix(b"\t") {
-            line = rest;
-        }
-        (line, (end + 1).min(self.text.len()))
+    /// The line from `start` to `end`, without the indent that is not the script's, its leading
+    /// tabs if `tabs`, and its line break.
+    fn line(&self, start: usize, end: usize, tabs: bool) -> &'a [u8] {
+        let line = &self.text[start..end];
+        let line = line.strip_suffix(b"\r").unwrap_or(line);
+        let spaces = line.iter().take(self.indent);
+        let line = &line[spaces.take_while(|byte| **byte == b' ').count()..];
+        let tab = |byte: &&u8| tabs && **byte == b'\t';
+        &line[line.iter().take_while(tab).count()..]
     }
 
     /// Where the line that holds `at` ends, before its LF.
@@ -568,13 +707,29 @@ impl<'a> Scan<'a> {
         (rest[found] == wanted).then_some(at + found)
     }
 
+    /// Where the first byte from `at` on is that `ends` takes, or the end of the text. `last` is
+    /// the last search for it.
+    fn seek(&self, last: Option<Stop>, at: usize, ends: impl Fn(u8) -> bool) -> Stop {
+        if let Some(stop) = last.filter(|stop| stop.from <= at && at <= stop.at) {
+            return stop;
+        }
+        let rest = &self.text[at..];
+        let len = rest.iter().position(|byte| ends(*byte));
+        Stop {
+            from: at,
+            at: at + len.unwrap_or(rest.len()),
+        }
+    }
+
     /// Whether the text here, right after a `(`, is flags or a qualifier of zsh, such as `#i)`.
-    fn at_flags(&self) -> bool {
-        self.peek(0) == Some(b'#')
-            && self.text[self.at..]
-                .iter()
-                .find(|byte| is_blank(**byte) || matches!(byte, b'\n' | b')'))
-                == Some(&b')')
+    fn at_flags(&mut self) -> bool {
+        if self.peek(0) != Some(b'#') {
+            return false;
+        }
+        let ends = |byte| is_blank(byte) || matches!(byte, b'\n' | b')');
+        let stop = self.seek(self.group_stop, self.at, ends);
+        self.group_stop = Some(stop);
+        self.text.get(stop.at) == Some(&b')')
     }
 
     fn peek(&self, ahead: usize) -> Option<u8> {
@@ -587,10 +742,11 @@ impl<'a> Scan<'a> {
             Frame::Tick => self.tick = Some(self.stack.len()),
             Frame::Double | Frame::Param { .. } | Frame::Arith { .. } if self.mark.is_none() => {
                 self.mark = Some(Mark {
-                    at: self.at,
+                    at: self.at + width,
                     depth: self.stack.len(),
                     found: self.found.len(),
-                    here_docs: self.here_docs.clone(),
+                    here_docs: self.here_docs.len(),
+                    skipped: self.skipped,
                 });
             }
             _ => {}
@@ -639,5 +795,6 @@ impl<'a> Scan<'a> {
     fn command_start(&mut self) {
         self.comment = true;
         self.command = true;
+        self.pattern = false;
     }
 }

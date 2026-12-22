@@ -155,6 +155,39 @@ mod tests {
     }
 
     #[test]
+    fn a_hash_after_a_blank_in_a_group_of_a_pattern_is_no_comment() {
+        reads(&[
+            ("[[ $a =~ ^([^ #]+) ]] && b # c", &["c"]),
+            ("[[ $a =~ ^([^ #]+)$ ]]; x=\"b\nc\" # d", &["d"]),
+            ("[[ $a =~ ^(#+ )(.*) ]] # b", &["b"]),
+            ("[[ $a =~ (# |x) ]] # b", &["b"]),
+            ("[[ $a =~ ((b| #) c) ]] # d", &["d"]),
+            ("[[ $a =~ ^b|( #) ]] # c", &["c"]),
+            (
+                "[[ $a = (b| #) || $a != (b| #) || $a == (b| #) ]] # c",
+                &["c"],
+            ),
+            ("[[ $a = +([ #])* ]]; b=${a##+([ #])} # c", &["c"]),
+            ("[[ $a = *(\" # \"|' # '|$(b # c\n)| #) ]] # d", &["c", "d"]),
+            (
+                "x=$(case $a in *([ #])*) b ;; !( #)|( #)) c ;; esac) # d",
+                &["d"],
+            ),
+            ("x=$(case $a in b|case) c ;; esac) # d", &["d"]),
+            // What is not a pattern.
+            ("[[ -n $a && ( # b\n $c ) ]]", &["b"]),
+            ("[[ $a = b && ( # c\n $d ) ]]", &["c"]),
+            ("x=( # b\n c # d\n) # e", &["b", "d", "e"]),
+            ("x+=( # b\n)", &["b"]),
+            ("f() ( # a\n b\n) # c", &["a", "c"]),
+            ("a <( # b\n c) > >( # d\n e)", &["b", "d"]),
+            ("if !( # a\n b); then c; fi", &["a"]),
+            // A group that its line does not close is read as commands from the next line on.
+            ("a(b(c\n# d\n) # e\n) # f", &["d", "e", "f"]),
+        ]);
+    }
+
+    #[test]
     fn a_backslash_and_a_line_break_join_two_lines_of_code() {
         reads(&[
             ("a \\\n# c", &["c"]),
@@ -195,8 +228,10 @@ mod tests {
             // In a string, a quote is text unless the operator takes a pattern.
             ("a \"${x:-it's}\" # b\nc 'd'", &["b"]),
             ("a \"${x#'}'}\" # b", &["b"]),
-            ("a \"${x[1]%'}\"'}\" # b", &["b"]),
+            ("a \"${x[1]%'}\" # no'}\" # b", &["b"]),
             ("a \"${!x/'}'}\" # b", &["b"]),
+            ("a \"${x^'}\" # no'}\" # b", &["b"]),
+            ("a \"${x,'}\" # no'}\" # b", &["b"]),
             ("a \"${@#'}'}\" # b", &["b"]),
             ("a \"${x#it's}\" # b\nc 'd'", &["b"]),
             // The flags of zsh.
@@ -239,6 +274,7 @@ mod tests {
             ("a `(b # c` # d", &["c", "d"]),
             ("a `b \\`c\\` # d` # e", &["d", "e"]),
             ("a # b `c` d", &["b `c` d"]),
+            ("a `b # \\`c\\` d` # e", &["\\`c\\` d", "e"]),
         ]);
     }
 
@@ -258,12 +294,28 @@ mod tests {
                 "x=$(case $(b) in a) case c in d) e;; esac;; b) f;; esac) # g",
                 &["g"],
             ),
-            ("x=$(if a; then case b in c) d;; esac; fi) # e", &["e"]),
-            ("x=\"$(a|case b in c) d;; esac)\" # e", &["e"]),
+            (
+                "x=\"$(if a; then case b in c) \"p # no\";; esac; fi)\" # e",
+                &["e"],
+            ),
+            ("x=\"$(a|case b in c) \"p # no\";; esac)\" # e", &["e"]),
+            (
+                "x=\"$(a <(case b in c) d;; e) \"p # no\";; esac))\" # e",
+                &["e"],
+            ),
+            (
+                "x=\"$(f() { case b in c) \"p # no\";; esac; })\" # e",
+                &["e"],
+            ),
+            ("x=\"$(case b in c) d;| e) \"p # no\";; esac)\" # f", &["f"]),
+            // A pattern of zsh may go on after a group.
+            ("x=\"$(case $a in (b|c)*) \"p # no\";; esac)\" # d", &["d"]),
             ("a <(case b in c) d;; esac) \"# e\" # f", &["f"]),
             // `case` is a plain word where no command may start, and as the first word of an array.
             ("x=$(echo case b in c) # d", &["d"]),
             ("x=(case b in c) # d", &["d"]),
+            ("x=\"$(y=(case b in c) \"p # no\")\" # d", &["d"]),
+            ("x=\"$(case $a in\n case) \"p # no\";; esac)\" # d", &["d"]),
             // A `case` with no `esac` ends with the `$( )` it is in.
             ("x=\"$(case a in b) c;; d) e)\" # f", &["f"]),
             ("a) # b", &["b"]),
@@ -287,6 +339,24 @@ mod tests {
             // No line ends it, or only a line before it.
             ("E\na <<E\n# c", &["c"]),
         ]);
+    }
+
+    #[test]
+    fn a_backtick_may_follow_the_end_of_a_here_document() {
+        reads(&[
+            (
+                "U=`cat <<EOT\nIt's a tool.\n# Print a \"heading\" here\nEOT`\n# one\necho 'x' # two",
+                &["one", "two"],
+            ),
+            ("x=`a <<-E\n\t# b\n\tE` # c", &["c"]),
+            ("x=`a <<E\n# b \\`c\\`\nE\n# d` # e", &["d", "e"]),
+            // A body with no end line before the backtick is ignored, as one in a file is.
+            ("x=`a <<E\n# b` # c\nE", &["b", "c"]),
+        ]);
+        assert_eq!(
+            script("---\n  x=`a <<E\n  # it's\n  E`\n  # b\n---\n", 2),
+            ["# b"]
+        );
     }
 
     #[test]
@@ -321,7 +391,7 @@ mod tests {
             "-*- mode: sh -*-",
             "vim: set ft=zsh:",
             "vim: ft=zsh",
-            "SBATCH --time=1:00",
+            "vim:ft=zsh",
         ] {
             assert_eq!(
                 texts(&format!("# {line}\n")),
@@ -329,8 +399,18 @@ mod tests {
                 "{line}"
             );
         }
-        assert_eq!(texts("# Run shellcheck.\n"), ["Run shellcheck."]);
-        assert_eq!(texts("#SBATCH -n 1\n# a\n"), ["\n a"]);
+        for line in [
+            "Run shellcheck.",
+            "Set vim: the editor of this script.",
+            "The PBS - an old scheduler.",
+            "The SBATCH -- lines, and the BSUB - ones.",
+        ] {
+            assert_eq!(texts(&format!("# {line}\n")), [line]);
+        }
+        for line in ["#SBATCH --time=1:00", "#PBS -l nodes=1", "#BSUB\t-J a"] {
+            assert_eq!(texts(&format!("{line}\n# a\n")), ["a"], "{line}");
+        }
+        assert_eq!(texts("#PBS - a scheduler\n"), ["PBS - a scheduler"]);
     }
 
     #[test]

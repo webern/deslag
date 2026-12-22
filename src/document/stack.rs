@@ -43,8 +43,8 @@ impl Language {
         }
     }
 
-    /// Whether a fence of this language has comments of `surface`. A TOML, Makefile, YAML or
-    /// shell comment is never a doc comment; a Python docstring and a Go doc comment are.
+    /// Whether a fence of this language has comments of `surface`. Every language has plain
+    /// comments, and some have doc comments too, such as the docstrings of Python.
     fn reads(self, surface: Surface) -> bool {
         match self {
             Language::Rust | Language::Cpp | Language::Python | Language::Go => true,
@@ -55,10 +55,9 @@ impl Language {
     }
 }
 
-/// The fenced code in Markdown that is read for its comments, as a [`Reader::Rust`], a
-/// [`Reader::Cpp`], a [`Reader::Toml`], a [`Reader::Yaml`] or a [`Reader::Go`] reads a file. The
-/// default does not read a fence. The Markdown of a doc comment does not read fences, so the comments in a fence
-/// hold no fence of their own.
+/// The fenced code in Markdown that is read for its comments, as the [`Reader`] of its language
+/// reads a file. The default does not read a fence. The Markdown of a doc comment does not read
+/// fences, so the comments in a fence hold no fence of their own.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Fences {
     /// The languages read. A fence is of the language its info string names.
@@ -70,9 +69,8 @@ pub struct Fences {
 impl Fences {
     /// Every language whose fenced code `[md]` reads by default, and both kinds of comment in each:
     /// what it reads when its config names no `fences`. TOML has the comment surface only, and the
-    /// doc comment surface does not read a fence of it. A make fence is not read: no config names
-    /// one. YAML, Python, Go and the shell are not among them: a fence of one is read only when a
-    /// `Fences` names it.
+    /// doc comment surface does not read a fence of it. A fence of any other language is read only
+    /// when a `Fences` names it.
     pub fn all() -> Fences {
         Fences {
             languages: vec![Language::Rust, Language::Cpp, Language::Toml],
@@ -136,10 +134,9 @@ pub enum Reader {
 
 impl Reader {
     /// What reads the text of a region of `surface`, which is fixed by the reader and the surface
-    /// and by nothing else. A Rust doc comment is Markdown and its other comments are plain. A C or
-    /// C++ comment is plain, a doc comment too: Markdown reads a diagram in one as prose. A TOML,
-    /// Makefile, YAML or shell comment is plain, and so is a Python comment or docstring. A Go
-    /// comment is plain, a doc comment too: its syntax is not Markdown.
+    /// and by nothing else. A Rust doc comment is Markdown. Every other comment is plain, a doc
+    /// comment of another language too: its syntax is not Markdown, which would read a diagram in a
+    /// C comment as prose.
     pub(crate) fn markup(&self, surface: Surface) -> Markup {
         match (self, surface) {
             (Reader::Markdown { .. }, _) | (Reader::Rust { .. }, Surface::DocComment) => {

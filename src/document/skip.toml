@@ -110,13 +110,30 @@ lines = [
 ]
 
 [shell]
-# A line that holds one of these anywhere in it is not prose, all of it, a reason after a directive
-# too: the editors' lines, the keywords of version control, the directives of shellcheck, and the
-# options that the batch systems Slurm, PBS and LSF read. An entry is long enough that prose about
-# the tool does not hold it. shfmt does not read a directive in a comment.
+# A line that holds one of these anywhere in it is not prose, all of it: the editors' lines, the
+# keywords of version control and the directives of shellcheck. A reason after a directive goes with
+# its line, and so does a sentence that quotes one of these. A sentence that only names the tool is
+# prose, so an entry holds what follows the name. shfmt does not read a directive in a comment. The
+# options that batch systems read, such as `#SBATCH --time=1:00`, are found by a pattern in
+# `shell.rs`: they are told from prose by the missing space after the `#`.
 lines = [
   "-*-",
-  "vim: ",
+  "vim: set ",
+  "vim: ft=",
+  "vim: filetype=",
+  "vim: syntax=",
+  "vim: ts=",
+  "vim: sw=",
+  "vim:set ",
+  "vim:ft=",
+  "vim:filetype=",
+  "vim:syntax=",
+  "vim:ts=",
+  "vim:sw=",
+  "vi: set ",
+  "vi:set ",
+  "vi:ts=",
+  "vi:sw=",
   "$Id$",
   "$Id:",
   "shellcheck disable=",
@@ -125,7 +142,4 @@ lines = [
   "shellcheck source-path=",
   "shellcheck shell=",
   "shellcheck external-sources=",
-  "SBATCH -",
-  "PBS -",
-  "BSUB -",
 ]

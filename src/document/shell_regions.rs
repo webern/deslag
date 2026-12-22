@@ -180,7 +180,15 @@ mod tests {
             ("x=( # b\n c # d\n) # e", &["b", "d", "e"]),
             ("x+=( # b\n)", &["b"]),
             ("f() ( # a\n b\n) # c", &["a", "c"]),
+            ("f()( # a\n b\n) # c", &["a", "c"]),
+            ("f ()(a 'b\n# \"c\"\n') # d", &["d"]),
+            ("f()((a << b)) # c\n# d\nb", &["c", "d"]),
             ("a <( # b\n c) > >( # d\n e)", &["b", "d"]),
+            ("a =(b 'c\n# d' # e\n) f", &["e"]),
+            ("(test a = b)||( # c\n d)", &["c"]),
+            ("(test a = b)|( # c\n d)", &["c"]),
+            ("[[ a = b||( # c\n d) ]]", &["c"]),
+            ("test a = b&&( # c\n d)", &["c"]),
             ("if !( # a\n b); then c; fi", &["a"]),
             // A group that its line does not close is read as commands from the next line on.
             ("a(b(c\n# d\n) # e\n) # f", &["d", "e", "f"]),
@@ -320,6 +328,16 @@ mod tests {
             ("x=\"$(case a in b) c;; d) e)\" # f", &["f"]),
             ("a) # b", &["b"]),
         ]);
+    }
+
+    #[test]
+    fn a_case_may_follow_a_word_that_starts_a_command() {
+        for word in [
+            "if", "then", "else", "elif", "while", "until", "do", "time", "!", "{",
+        ] {
+            let source = format!("x=\"$({word} case a in b) \"p # no\";; esac)\" # c\n");
+            assert_eq!(texts(&source), ["c"], "{word}");
+        }
     }
 
     #[test]

@@ -14,7 +14,8 @@
 //!
 //! A `(` in a word opens a group of a pattern, such as `^([^ #]+)` or `*( |#)`, where a blank does
 //! not end the word and a `#` is text. So does any `(` in a pattern of a `case` or in the word
-//! after a `=~`, `=`, `==` or `!=`. The exceptions are an array, `a=( )`, and a process, `<( )`.
+//! after a `=~`, `=`, `==` or `!=`. The exceptions are an array, `a=( )`, a process, `<( )`,
+//! and the body of a function, `f()( )`.
 //!
 //! What a later line depends on:
 //!
@@ -278,6 +279,10 @@ impl<'a> Scan<'a> {
                 }
             }
             b'&' | b'|' => {
+                // A `|` alone may be in a pattern, as in `a|(b)`.
+                if byte == b'&' || self.peek(1) == Some(b'|') {
+                    self.pattern = false;
+                }
                 self.at += 1;
                 self.comment = false;
                 self.command = !self.is_pattern();
@@ -437,8 +442,9 @@ impl<'a> Scan<'a> {
 
     /// Opens a `(`: a group of a pattern, commands, an array, or the `((` of arithmetic.
     fn open_paren(&mut self) {
-        let before = self.text[self.begin..self.at].last();
-        let word_start = self.comment || self.command;
+        let before = &self.text[self.begin..self.at];
+        let word_start = self.comment || self.command || before.ends_with(b"()");
+        let before = before.last();
         let nested = matches!(before, Some(b'=' | b'<' | b'>'));
         if self.is_pattern() || !(word_start || nested) {
             self.open(Frame::Group, 1);
@@ -475,6 +481,7 @@ impl<'a> Scan<'a> {
             self.command_start();
             return;
         }
+        self.pattern = false;
         let around = |frame: &Frame| !matches!(frame, Frame::Case(_));
         let open = self.stack.iter().rposition(around);
         self.truncate(match open {
@@ -514,7 +521,8 @@ impl<'a> Scan<'a> {
                     self.at += 1;
                     self.comment = true;
                 }
-                self.pattern = true;
+                // With no blank it is no operator, such as the `=` of a process, `=( )`, in zsh.
+                self.pattern = self.comment;
                 return;
             }
             // After the name of a function, a `{` is not where a command may start.

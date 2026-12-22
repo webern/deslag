@@ -199,6 +199,8 @@ mod tests {
         assert_eq!(texts("run: | # note\n  # shell\n"), ["note"]);
         assert_eq!(texts("- run: |\n    # shell\n  # after\n"), ["after"]);
         assert_eq!(texts("- |\n  # shell\n# after\n"), ["after"]);
+        assert_eq!(texts("- &x |\n  # shell\n# after\n"), ["after"]);
+        assert_eq!(texts("- &x k: |\n    # shell\n# after\n"), ["after"]);
         assert_eq!(texts("k: |+\n  # shell\n\n\n# after\n"), ["after"]);
         // An empty scalar is no block: the next key is YAML.
         assert_eq!(texts("k: |\nj: v # yes\n"), ["yes"]);
@@ -329,7 +331,9 @@ mod tests {
         assert_eq!(script_texts("run: |2\n    # a\n  # b\n"), ["a", "b"]);
         assert_eq!(script_texts("run: |\n\n  \n  # a\n\n  # b\n\n"), ["a", "b"]);
         assert_eq!(script_texts("run: |\n  b # a"), ["a"]);
-        assert_eq!(script_texts("run: |\n"), Vec::<String>::new());
+        for source in ["run: |\n", "run: |", "steps:\n- run: |", "run: |\n\n"] {
+            assert_eq!(script_texts(source), Vec::<String>::new(), "{source:?}");
+        }
         assert_eq!(script_texts("run: |\n  #!/bin/bash\n  # a\n"), ["a"]);
         assert_eq!(
             script_texts("run: |\n  # shellcheck disable=SC2086\n  # a\n"),
@@ -417,6 +421,19 @@ mod tests {
             script_texts("- - shell: cmd\n    run: |\n      # a\n  - run: |\n      # b\n"),
             ["b"]
         );
+        // An anchor or a tag on the first key is part of the mapping.
+        for property in ["&x", "!!str", "&x !!str"] {
+            for (keys, read) in [
+                ("run: |\n    # a\n  shell: pwsh", false),
+                ("shell: pwsh\n  run: |\n    # a", false),
+                ("run: |\n    # a\n  shell: bash", true),
+                ("shell: bash\n  run: |\n    # a", true),
+            ] {
+                let source =
+                    format!("defaults:\n  run:\n    shell: pwsh\nsteps:\n- {property} {keys}\n");
+                assert_eq!(script_texts(&source).len(), usize::from(read), "{source}");
+            }
+        }
         // With no value, it says nothing.
         assert_eq!(
             script_texts("- shell: # note\n  run: |\n    # a\n"),
@@ -476,6 +493,8 @@ mod tests {
             "defaults:\n  shell: pwsh\nsteps:\n- run: |\n    # a\n",
             "run:\n  shell: pwsh\nsteps:\n- run: |\n    # a\n",
             "x:\n  defaults:\n    run:\n      shell: pwsh\nsteps:\n- run: |\n    # a\n",
+            "jobs:\n  b:\n    with:\n      run:\n        shell: pwsh\n    steps:\n    - run: |\n        # a\n",
+            "defaults:\n  x:\n    shell: pwsh\nsteps:\n- run: |\n    # a\n",
             "- name: |\n    shell: pwsh\n  run: |\n    # a\n",
             "- name: \"b\n    shell: pwsh\"\n  run: |\n    # a\n",
             "- name: b\n    shell: pwsh\n  run: |\n    # a\n",
@@ -485,6 +504,14 @@ mod tests {
         ] {
             assert_eq!(script_texts(source), ["a"], "{source:?}");
         }
+        // Nor does a job of that name, so the default of the workflow holds for it.
+        let job = |header| {
+            script_texts(&format!(
+                "defaults:\n  run:\n    shell: pwsh\njobs:\n  {header}\n    steps:\n    - run: |\n        # a\n"
+            ))
+        };
+        assert_eq!(job("shell:"), Vec::<String>::new());
+        assert_eq!(job("shell: # n"), ["n"]);
     }
 
     #[test]
@@ -545,7 +572,7 @@ mod tests {
         }
     }
 
-    const FRAGMENTS: [&str; 37] = [
+    const FRAGMENTS: [&str; 38] = [
         "#",
         "# ",
         " ",
@@ -579,6 +606,7 @@ mod tests {
         "&a",
         "*a",
         "!t",
+        "run: |",
         "run: |\n  ",
         "shell: pwsh\n",
         "$(",

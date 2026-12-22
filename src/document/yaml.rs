@@ -33,13 +33,13 @@ const BOM: &[u8] = "\u{feff}".as_bytes();
 /// How the `shell` of a GitHub workflow starts when it names something that is not a shell.
 const NOT_SHELLS: [&[u8]; 4] = [b"pwsh", b"powershell", b"cmd", b"python"];
 
-/// What a YAML file holds, each kind in the order of the file.
+/// What a YAML file holds.
 #[derive(Debug, Default)]
 pub(super) struct Found {
     /// The byte range of each `#` comment, from the `#` to the end of its line, not counting the
-    /// `\r` of a CRLF.
+    /// `\r` of a CRLF, in the order of the file.
     pub(super) comments: Vec<Range<usize>>,
-    /// The `run` blocks to read as shell.
+    /// The `run` blocks to read as shell, in no set order: each is added when it is settled.
     pub(super) scripts: Vec<Script>,
 }
 
@@ -74,7 +74,6 @@ pub(super) fn scan(source: &str) -> Found {
     scan.close_all();
     let mut scripts = scan.scripts;
     scripts.retain(|script| !script.lines.is_empty());
-    scripts.sort_by_key(|script| script.lines.start);
     Found { comments, scripts }
 }
 
@@ -198,6 +197,8 @@ impl<'a> Scan<'a> {
         let fresh = self.flow == 0 && self.quote.is_none() && continues.is_none();
         let mut item = None;
         let mut key: Option<Range<usize>> = None;
+        // The column of an anchor or a tag before the first node.
+        let mut property = None;
         let mut comment = None;
         while i < line.len() {
             if let Some(quote) = self.quote {
@@ -257,7 +258,12 @@ impl<'a> Scan<'a> {
                         i += 1;
                     }
                     b',' if self.flow > 0 => i += 1,
-                    b'&' | b'!' => i = skip_token(line, i, self.flow > 0),
+                    b'&' | b'!' => {
+                        if first.is_none() {
+                            property.get_or_insert(column);
+                        }
+                        i = skip_token(line, i, self.flow > 0);
+                    }
                     b'*' => {
                         i = skip_token(line, i, self.flow > 0);
                         ctx = Ctx::After;
@@ -303,6 +309,8 @@ impl<'a> Scan<'a> {
                     {
                         if fresh && self.flow == 0 && key.is_none() {
                             key = first.map(|first| begin + first..i);
+                            // The mapping is at the column of what is before its first key.
+                            first = property.or(first);
                         }
                         colon = true;
                         ctx = Ctx::Start;
@@ -325,9 +333,9 @@ impl<'a> Scan<'a> {
         if let Some(item) = item.filter(|_| fresh) {
             self.close_past(item);
         }
-        if let Some(key) = key {
+        if let (Some(column), Some(key)) = (first, key) {
             let value = &line[key.end + 1..comment.unwrap_or(line.len())];
-            self.key(key.start - begin, &line[key], value.trim_ascii());
+            self.key(column, &line[key], value.trim_ascii());
             if self.block.is_some_and(|block| block.script) {
                 self.open_script(at.end + 1);
             }

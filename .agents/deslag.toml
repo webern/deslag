@@ -307,7 +307,7 @@ max_chars = 120
 [yaml]
 globs = ["**/*.yml", "**/*.yaml"]
 
-# The scripts of the workflows are held to the same.
+# The shell comments in the scripts of the workflows are held to the same characters and phrases.
 run_blocks = true
 
 # Every YAML file is checked unless it is excluded here, with a reason.

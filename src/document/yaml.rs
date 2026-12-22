@@ -1,4 +1,4 @@
-//! Finds the `#` comments of a YAML file.
+//! Finds the `#` comments of a YAML file, and the shell scripts in its `run` blocks.
 //!
 //! The scanner never fails and never panics: a file that is not valid YAML, such as a template or
 //! a file with a tab in its indentation, is still read for its comments. A parser would stop at
@@ -8,7 +8,7 @@
 //! - `flow`: how deep it is in `[` and `{`, which a line may leave open.
 //! - `quote`: whether it is in a quoted scalar, which may span lines.
 //! - `block`: whether it is in a block scalar, a `|` or `>` and the lines indented under it. Its
-//!   lines are text, as is every `#` in them.
+//!   lines are text to YAML, as is every `#` in them.
 //! - `plain`: whether the last line ended in a plain scalar, whose more indented next line is
 //!   a continuation of it, so that a quote that starts it does not open a scalar.
 //!
@@ -16,17 +16,47 @@
 //! follows a space or a tab. So `url: a#b` and `"a # b"` hold no comment, and `a: b # c` does. A
 //! document marker, `---` or `...` at the start of a line, resets what is open, and a directive,
 //! a line that starts with `%`, holds only a trailing comment.
+//!
+//! A script is a literal block, a `|`, under the plain key `run`, for the shell scanner to read. In
+//! a folded block, a `>`, YAML joins the lines, so a `#` would comment out the rest of it.
+//!
+//! A block that a GitHub workflow runs with something other than a shell is left out. What runs it
+//! is the nearest of the `shell` of its step, the `defaults.run.shell` of its job and that of the
+//! workflow. So the scan keeps `open`, the block mappings around a line, a [`Mapping`] each, and
+//! settles the blocks of one when it closes, since a `shell` may come after its `run`.
 
 use std::ops::Range;
 
 /// The byte order mark, which is not text.
 const BOM: &[u8] = "\u{feff}".as_bytes();
 
-/// The byte range of each `#` comment of `source`, from the `#` to the end of its line, not
-/// counting the `\r` of a CRLF, in the order of the file. A lone CR is not a line end here: the
-/// caller makes each one an LF first.
-pub(super) fn comments(source: &str) -> Vec<Range<usize>> {
-    let mut found = Vec::new();
+/// How the `shell` of a GitHub workflow starts when it names something that is not a shell.
+const NOT_SHELLS: [&[u8]; 4] = [b"pwsh", b"powershell", b"cmd", b"python"];
+
+/// What a YAML file holds, each kind in the order of the file.
+#[derive(Debug, Default)]
+pub(super) struct Found {
+    /// The byte range of each `#` comment, from the `#` to the end of its line, not counting the
+    /// `\r` of a CRLF.
+    pub(super) comments: Vec<Range<usize>>,
+    /// The `run` blocks to read as shell.
+    pub(super) scripts: Vec<Script>,
+}
+
+/// A shell script that is a block scalar.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Script {
+    /// The byte range of its lines, from the one after the header to the last that is not blank,
+    /// without the LF of that one.
+    pub(super) lines: Range<usize>,
+    /// How many spaces YAML takes off the start of each line.
+    pub(super) indent: usize,
+}
+
+/// Finds the comments and the scripts of `source`. A lone CR is not a line end here: the caller
+/// makes each one an LF first.
+pub(super) fn scan(source: &str) -> Found {
+    let mut comments = Vec::new();
     let mut scan = Scan::default();
     let mut offset = 0;
     for (number, raw) in source.split('\n').enumerate() {
@@ -36,12 +66,16 @@ pub(super) fn comments(source: &str) -> Vec<Range<usize>> {
         } else {
             0
         };
-        if let Some(at) = scan.line(line, begin) {
-            found.push(offset + at..offset + line.len());
+        if let Some(at) = scan.line(line, begin, offset..offset + raw.len()) {
+            comments.push(offset + at..offset + line.len());
         }
         offset += raw.len() + 1;
     }
-    found
+    scan.close_all();
+    let mut scripts = scan.scripts;
+    scripts.retain(|script| !script.lines.is_empty());
+    scripts.sort_by_key(|script| script.lines.start);
+    Found { comments, scripts }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -58,6 +92,21 @@ struct Block {
     parent: isize,
     /// The indent of its text: written in the header, or set by the first line that is not blank.
     content: Option<isize>,
+    /// Whether it is the last script of the innermost open mapping.
+    script: bool,
+}
+
+/// A block mapping that is open.
+struct Mapping<'a> {
+    /// The column of its keys.
+    column: usize,
+    /// Its latest key, as the file writes it.
+    key: &'a [u8],
+    /// Whether what its `shell` names is a shell, if it has one. The `defaults.run.shell` of a
+    /// job or a workflow is the `shell` of the mapping that holds the `defaults`.
+    shell: Option<bool>,
+    /// The scripts in it that no `shell` has settled.
+    scripts: Vec<Script>,
 }
 
 /// Where a line is, as it goes along.
@@ -72,18 +121,24 @@ enum Ctx {
 }
 
 #[derive(Default)]
-struct Scan {
+struct Scan<'a> {
     flow: usize,
     quote: Option<Quote>,
     block: Option<Block>,
     /// The indent that the next line must exceed to continue the plain scalar the last line ended
     /// in.
     plain: Option<usize>,
+    /// The block mappings around the line, the innermost last, each at a greater column than the
+    /// one before it.
+    open: Vec<Mapping<'a>>,
+    /// The scripts that are settled and kept.
+    scripts: Vec<Script>,
 }
 
-impl Scan {
+impl<'a> Scan<'a> {
     /// Scans `line`, whose text starts at `begin`, and gives the offset of its comment, if any.
-    fn line(&mut self, line: &[u8], begin: usize) -> Option<usize> {
+    /// `at` is where the source holds the line, with its CR and without its LF.
+    fn line(&mut self, line: &'a [u8], begin: usize, at: Range<usize>) -> Option<usize> {
         let rest = line.get(begin..).unwrap_or_default();
         let blank = rest.iter().all(|&b| is_space(b));
         let indent = rest.iter().take_while(|&&b| b == b' ').count();
@@ -95,6 +150,7 @@ impl Scan {
             self.quote = None;
             self.flow = 0;
             self.plain = None;
+            self.close_all();
             i = begin + 3;
         } else {
             if let Some(block) = self.block {
@@ -102,17 +158,18 @@ impl Scan {
                     return None;
                 }
                 let indent = indent as isize;
-                match block.content {
-                    Some(content) if indent >= content => return None,
-                    None if indent > block.parent => {
-                        self.block = Some(Block {
-                            content: Some(indent),
-                            ..block
-                        });
-                        return None;
+                let content = block.content.unwrap_or(indent.max(block.parent + 1));
+                if indent >= content {
+                    self.block = Some(Block {
+                        content: Some(content),
+                        ..block
+                    });
+                    if block.script {
+                        self.extend_script(at.end, content.unsigned_abs());
                     }
-                    _ => self.block = None,
+                    return None;
                 }
+                self.block = None;
             }
             if self.quote.is_none() {
                 if blank {
@@ -136,6 +193,11 @@ impl Scan {
         let mut first = continues.map(|_| indent);
         let mut indicator = None;
         let mut colon = false;
+        // Whether a block collection may start or go on in the line, and what says it does: the
+        // column of an indicator before the first node, and the first node, if it is a key.
+        let fresh = self.flow == 0 && self.quote.is_none() && continues.is_none();
+        let mut item = None;
+        let mut key: Option<Range<usize>> = None;
         let mut comment = None;
         while i < line.len() {
             if let Some(quote) = self.quote {
@@ -180,6 +242,9 @@ impl Scan {
                     }
                     b'-' | b'?' | b':' if ends_token(line, i + 1) => {
                         indicator = Some(column);
+                        if first.is_none() {
+                            item.get_or_insert(column);
+                        }
                         i += 1;
                     }
                     b'[' | b'{' => {
@@ -206,6 +271,10 @@ impl Scan {
                             self.block = Some(Block {
                                 parent,
                                 content: digit.map(|digit| parent + digit as isize),
+                                script: b == b'|'
+                                    && key.as_ref().is_some_and(|key| {
+                                        line[key.clone()].trim_ascii_end() == b"run"
+                                    }),
                             });
                             i = end;
                         }
@@ -232,6 +301,9 @@ impl Scan {
                                     Some(b',' | b'[' | b']' | b'{' | b'}')
                                 ))) =>
                     {
+                        if fresh && self.flow == 0 && key.is_none() {
+                            key = first.map(|first| begin + first..i);
+                        }
                         colon = true;
                         ctx = Ctx::Start;
                     }
@@ -250,6 +322,17 @@ impl Scan {
             }
         }
 
+        if let Some(item) = item.filter(|_| fresh) {
+            self.close_past(item);
+        }
+        if let Some(key) = key {
+            let value = &line[key.end + 1..comment.unwrap_or(line.len())];
+            self.key(key.start - begin, &line[key], value.trim_ascii());
+            if self.block.is_some_and(|block| block.script) {
+                self.open_script(at.end + 1);
+            }
+        }
+
         let in_plain = comment.is_none()
             && ctx == Ctx::Plain
             && self.flow == 0
@@ -262,6 +345,77 @@ impl Scan {
             })
         });
         comment
+    }
+
+    /// Reads a key of a block mapping, at `column`, with the `value` after it on its line.
+    fn key(&mut self, column: usize, key: &'a [u8], value: &[u8]) {
+        let key = key.trim_ascii_end();
+        self.close_past(column);
+        match self.open.last_mut() {
+            Some(mapping) if mapping.column == column => mapping.key = key,
+            _ => self.open.push(Mapping {
+                column,
+                key,
+                shell: None,
+                scripts: Vec::new(),
+            }),
+        }
+        if key == b"shell" && !value.is_empty() {
+            let name = value.strip_prefix(b"\"").or(value.strip_prefix(b"'"));
+            let name = name.unwrap_or(value);
+            let shell = !NOT_SHELLS.iter().any(|other| name.starts_with(other));
+            match self.open.as_mut_slice() {
+                [.., mapping, run, _] if mapping.key == b"defaults" && run.key == b"run" => {
+                    mapping.shell = Some(shell);
+                }
+                [.., mapping] => mapping.shell = Some(shell),
+                [] => {}
+            }
+        }
+    }
+
+    /// Opens a script in the innermost mapping, whose first line starts at `start`.
+    fn open_script(&mut self, start: usize) {
+        if let Some(mapping) = self.open.last_mut() {
+            mapping.scripts.push(Script {
+                lines: start..start,
+                indent: 0,
+            });
+        }
+    }
+
+    /// Takes the open script up to `end`.
+    fn extend_script(&mut self, end: usize, indent: usize) {
+        if let Some(script) = self.open.last_mut().and_then(|it| it.scripts.last_mut()) {
+            script.lines.end = end;
+            script.indent = indent;
+        }
+    }
+
+    /// Closes each mapping whose keys are past `column`.
+    fn close_past(&mut self, column: usize) {
+        while self.open.last().is_some_and(|it| it.column > column) {
+            self.close();
+        }
+    }
+
+    fn close_all(&mut self) {
+        while !self.open.is_empty() {
+            self.close();
+        }
+    }
+
+    /// Closes the innermost mapping. Its `shell` settles its scripts; with none, they are left to
+    /// the mapping around it, and with none around it they are kept.
+    fn close(&mut self) {
+        let Some(mut mapping) = self.open.pop() else {
+            return;
+        };
+        match (mapping.shell, self.open.last_mut()) {
+            (Some(false), _) => {}
+            (None, Some(around)) => around.scripts.append(&mut mapping.scripts),
+            (Some(true), _) | (None, None) => self.scripts.append(&mut mapping.scripts),
+        }
     }
 }
 

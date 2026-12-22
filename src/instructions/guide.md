@@ -29,14 +29,14 @@ writes, such as README.md. It also reads the comments of Rust, C, C++ and TOML c
 `[rust]`, `[cpp]`, `[toml]`, `[make]`, `[yaml]`, `[python]`, `[go]` and `[shell]` lint comments in
 those files; without the section they are not read. Keep one only where comments should meet prose's
 standard. Rust doc comments are read as Markdown, other comments as plain text. `[python]` reads
-docstrings as doc comments.
+docstrings as doc comments. `yaml.run_blocks = true` also reads the shell comments in `run: |`
+blocks.
 
 Keep generated and vendored code out. A pattern with `/` matches the path from the root, one without
 matches the file name anywhere, and `**` crosses directories. Without `globs`, every file of the
 kind is read.
 
-Leave generated code out with `exclude`, which takes the same patterns as `globs` and works in an
-override too:
+`exclude` leaves it out. It takes the same patterns as `globs` and works in an override too:
 
 ```toml
 [rust]

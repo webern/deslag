@@ -1,0 +1,20 @@
+name: release-build
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: resolve
+        run: |
+          set -euo pipefail
+          # Every job checks out the same commit:
+          # the run pins itself to one commit.
+          echo "nobody # pins a string"
+          cat <<NOTE
+          # pins, in a here-document
+          NOTE
+      - name: resolve on Windows
+        shell: pwsh
+        run: |
+          # PowerShell pins this one.
+          Write-Output "done"

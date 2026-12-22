@@ -117,11 +117,14 @@ impl Language {
                 make_regions::regions(text, surfaces, lists)
             }
             Language::Yaml => {
+                // No config can turn on the scripts of a fence.
+                let run_blocks = false;
                 let reader = Reader::Yaml {
                     surfaces: surfaces_of,
+                    run_blocks,
                 };
                 let lists = |surface| List::new(Language::Yaml, reader.markup(surface));
-                yaml_regions::regions(text, surfaces, lists)
+                yaml_regions::regions(text, surfaces, run_blocks, lists)
             }
             Language::Python => {
                 let reader = Reader::Python {

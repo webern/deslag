@@ -142,7 +142,7 @@ MIT0_GRANT = (
 # outside the list, or the words that add a condition to one on it. Each pattern is matched in a
 # sentence of the text, lower-cased, with white space collapsed and its harmless wording removed.
 # `license_terms` says which part of the tree each is for, when the text says; if it does not, the
-# term is for the whole tree and nothing under it is quoted (docs/design/corpus.md section 7).
+# term is for the whole tree and nothing under it is quoted.
 CARVE_OUT = "a part of the tree the licence does not cover"
 OUTSIDE_TERMS = {
     # Copyleft, share-alike and weak copyleft.
@@ -3513,10 +3513,10 @@ def model_license(name: str, hops: int = 3) -> tuple[str, str]:
 class DatasetSource(Source):
     """The rows of a dataset that names the model which wrote each text, at a pinned revision.
 
-    The label basis is "publisher-declared model" (docs/design/corpus.md section 3): the label is
-    `llm` because the dataset's publisher says a model wrote the text, not because a history
-    proves it, and each fixture's version 4 sidecar says so, in `declared`. Only a dataset on
-    Hugging Face, whose repository is `datasets/OWNER/NAME`, is read.
+    The label basis is "publisher-declared model": the label is `llm` because the dataset's
+    publisher says a model wrote the text, not because a history proves it, and each fixture's
+    version 4 sidecar says so, in `declared`. Only a dataset on Hugging Face, whose repository is
+    `datasets/OWNER/NAME`, is read.
 
     A seed names `repo`, `file`, its `format` (`csv` or `jsonl`), the column of each of `fields`
     (`text`, `model`, `id`), `where`, the columns a row must hold a value of, `models`, the models

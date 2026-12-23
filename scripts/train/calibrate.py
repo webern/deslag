@@ -2,8 +2,8 @@
 alignment so that can be done without running the exam.
 
 The exam grades deslag's tokens, not the treebank's. `align` finds, for each `Word` token of a
-skeleton sentence, the gold UPOS the exam would score it against (docs/design/exam.asbuilt.md,
-Alignment): units and tokens whose spans in `# text` chain by overlap form a group; a group with
+skeleton sentence, the gold UPOS the exam would score it against (tools/exam/src/align.rs
+has the rules): units and tokens whose spans in `# text` chain by overlap form a group; a group with
 one `Word` token and at least one gold unit is scored against the first unit's tag, unless that
 is PUNCT, SYM or X. The count of such tokens on the treebank's dev set is the exam's `scored`
 count (21149 for r2.18), which `check_count` can confirm. This is a tuning aid only: the exam's

@@ -1,5 +1,5 @@
 //! The hand-made gold `tests/cases/done-when.conllu`, and the counts worked out for it by hand,
-//! asserted directly so a golden file cannot hide a change. `docs/design/exam.asbuilt.md` has the
+//! asserted directly so a golden file cannot hide a change. `deslag_exam::align` has the
 //! alignment rules the counts follow.
 
 mod common;

@@ -1,5 +1,5 @@
-//! Every alignment case that `docs/design/exam.asbuilt.md` describes, each on a hand-made snippet
-//! under `tests/cases/`.
+//! The cases that the docs of `deslag_exam::align` describe for a `ud` file, each on a hand-made
+//! snippet under `tests/cases/`.
 
 mod common;
 

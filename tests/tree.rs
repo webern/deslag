@@ -266,6 +266,144 @@ fn a_link_is_unlisted_when_it_leads_somewhere() {
     );
 }
 
+/// Git holds a link, so it holds the directory of one, and that of a link that leads nowhere.
+#[cfg(unix)]
+#[test]
+fn a_directory_that_holds_only_links_is_a_directory() {
+    use std::os::unix::fs::symlink;
+
+    let repo = Repo::new();
+    repo.write(".gitignore", "/build/\n");
+    repo.write(".agents/skills/a.md", "");
+    for (target, link) in [
+        ("../.agents/skills", ".claude/skills"),
+        ("gone", "old/deep/link"),
+        ("../.agents", "build/link"),
+    ] {
+        let link = repo.root().join(link);
+        std::fs::create_dir_all(link.parent().expect("a parent")).expect("a directory");
+        symlink(target, link).expect("a link");
+    }
+    assert_answers(
+        &walked(&repo),
+        &[
+            ("", ".claude/", Answer::Directory),
+            ("", ".Claude/", wrong_case(".claude")),
+            ("", "old/", Answer::Directory),
+            ("", "old/deep", Answer::Directory),
+            ("", "old/dee", Answer::Missing),
+            ("", "build/", IGNORED),
+        ],
+    );
+}
+
+/// The root a run is given may be reached through a link, as the temp directory of a Mac is, while
+/// a link in the repo holds the path without it.
+#[cfg(unix)]
+#[test]
+fn an_absolute_link_is_under_the_root_however_the_root_is_reached() {
+    use std::os::unix::fs::symlink;
+
+    let outer = Repo::new();
+    outer.write("real/.gitignore", "/build/\n");
+    outer.write("real/src/lib.rs", "");
+    symlink("real", outer.root().join("alias")).expect("a link");
+    let real = outer
+        .root()
+        .canonicalize()
+        .expect("a real path")
+        .join("real");
+    symlink(real.join("build/out"), real.join("latest")).expect("a link");
+    symlink(real.join("SRC"), real.join("folded")).expect("a link");
+
+    let tree = walk(&outer.root().join("alias")).expect("a readable repo");
+    // The disk has neither `build` nor, unless it folds case, `SRC`.
+    assert_answers(
+        &tree,
+        &[("", "latest", IGNORED), ("", "folded", Answer::Missing)],
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn what_cannot_be_read_is_unlisted_and_makes_a_directory_of_what_holds_it() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let unreadable = Answer::Unlisted(Unlisted::Unreadable);
+    let repo = Repo::new();
+    repo.write("p/locked/a", "");
+    let locked = repo.root().join("p/locked");
+    let mode = |mode| {
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(mode)).expect("a mode")
+    };
+    mode(0o000);
+    // Root can read it all the same.
+    let readable = std::fs::read_dir(&locked).is_ok();
+    let tree = walked(&repo);
+    mode(0o755);
+    if readable {
+        return;
+    }
+    assert_answers(
+        &tree,
+        &[
+            ("", "p/locked/", unreadable.clone()),
+            ("", "p/locked/a", unreadable),
+            ("", "p/", Answer::Directory),
+            ("", "p/other", Answer::Missing),
+        ],
+    );
+}
+
+/// A submodule that is not checked out is an empty directory, or is not on disk.
+#[test]
+fn a_submodule_is_unlisted_whether_or_not_it_is_checked_out() {
+    let submodule = Answer::Unlisted(Unlisted::Submodule);
+    let gitmodules = "[submodule \"lib\"]\n\tpath = vendor/lib\n\turl = ../lib\n";
+    let absent = Repo::new();
+    absent.write(".gitmodules", gitmodules);
+    let empty = Repo::new();
+    empty.write(".gitmodules", gitmodules);
+    std::fs::create_dir_all(empty.root().join("vendor/lib")).expect("a directory");
+    let checked_out = Repo::new();
+    checked_out.write(".gitmodules", gitmodules);
+    checked_out.write("vendor/lib/.git", "gitdir: ../../.git/modules/lib\n");
+    checked_out.write("vendor/lib/src/a.c", "");
+
+    for repo in [&absent, &empty, &checked_out] {
+        assert_answers(
+            &walked(repo),
+            &[
+                ("", "vendor/lib", submodule.clone()),
+                ("", "vendor/lib/", submodule.clone()),
+                ("vendor", "lib/src/gone.c", submodule.clone()),
+                ("", "vendor/lib/SRC/a.c", submodule.clone()),
+                ("", "Vendor/lib", wrong_case("vendor/lib")),
+                ("", "vendor/", Answer::Directory),
+                ("", "vendor/other", Answer::Missing),
+                ("", "vendor/library", Answer::Missing),
+            ],
+        );
+    }
+    let listed = "vendor/lib/src/a.c";
+    assert_eq!(walked(&empty).lookup("", listed), submodule);
+    assert_eq!(walked(&checked_out).lookup("", listed), Answer::File);
+}
+
+#[test]
+fn a_gitmodules_that_names_no_path_below_the_root_changes_nothing() {
+    for path in ["", ".", "..", "../a", "/a", "\"a"] {
+        let repo = Repo::new();
+        repo.write(
+            ".gitmodules",
+            &format!("[submodule \"a\"]\n\tpath = {path}\n"),
+        );
+        let tree = walked(&repo);
+        assert_eq!(tree.lookup("", "a"), Answer::Missing, "{path:?}");
+        assert_eq!(tree.lookup("", "."), Answer::Directory, "{path:?}");
+    }
+}
+
 #[test]
 fn an_empty_tree_holds_no_path() {
     assert_answers(

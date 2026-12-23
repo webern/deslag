@@ -18,15 +18,17 @@
 //! A first line naming the root, unindented, one word and ending in `/`, is not an entry. A blank
 //! line is skipped. Every entry's path starts in the first entry's column and every `<-` sits in
 //! the first entry's column. A path is relative to the directory of the file, and one ending in `/`
-//! must be a directory. Paths are looked up in the [`Tree`] of the run's walk, spelled exactly, so a
-//! layout passes or fails alike in every checkout:
+//! must be a directory. Paths are looked up in the [`Tree`] of the run's walk, spelled exactly:
 //!
 //! - A path in the wrong letter case fails, on a disk that folds case too.
 //! - A path the ignore rules cover, such as a build directory, passes whether or not it has been
 //!   built.
-//! - A directory that is empty, or holds only ignored files, does not exist: git does not hold it.
+//! - A directory that is empty, or holds only ignored files, is missing.
 //! - A symbolic link passes when it leads somewhere.
+//! - A submodule, and a path in one, passes whether or not it is checked out.
 //! - A path that leaves the root passes, since the walk does not look there.
+//!
+//! The doc of [`Tree`] lists where two checkouts of one commit can still differ.
 //!
 //! A file fails when it does not have such a section or block, when it lists too few or too many
 //! entries, when a line is too wide, trailing whitespace aside, or out of format ([`Malformed`]),
@@ -497,8 +499,7 @@ fn default_advice(path: &str, heading: &str, range: &str, max_width: u64) -> Str
          `{ARROW}` sits in one column, every entry has a description, and every entry is one line, \
          no wider than {max_width} characters; a description does not continue on the next line. \
          Paths must exist and match the repo's letter case, and one ending in `/` must be a \
-         directory. An empty directory, or one whose files are all ignored, does not count, since \
-         git does not hold it.\n\
+         directory. An empty directory, or one whose files are all ignored, counts as missing.\n\
          \n\
          Do not change the limits or the heading to get past this check. Only a human can tell \
          you to do that, and I am a linter, not a human."

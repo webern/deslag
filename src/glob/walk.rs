@@ -5,12 +5,14 @@
 //! `.git/info/exclude` and the global excludes file. A `.ignore` file is read the same way. The
 //! rules apply whether or not the root is inside a git repository. Hidden files are walked.
 
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use ignore::WalkBuilder;
 
-use super::Tree;
+use super::tree::{Node, resolve};
+use super::{Tree, gitmodules};
 use crate::Error;
 
 /// The name of git's directory, or file, which the walk passes over wherever it is.
@@ -62,10 +64,9 @@ pub fn walk(root: &Path) -> Result<Tree, Error> {
             Ok(entry) => entry,
             Err(source) => match unreadable(&source, None) {
                 Some((path, error)) if path != root => {
-                    tree.skipped.push(Skipped {
-                        path: relative_slash_path(root, path),
-                        error,
-                    });
+                    let path = relative_slash_path(root, path);
+                    tree.nodes.insert(path.clone(), Node::Unreadable);
+                    tree.skipped.push(Skipped { path, error });
                     continue;
                 }
                 _ => {
@@ -87,9 +88,22 @@ pub fn walk(root: &Path) -> Result<Tree, Error> {
                 relative,
             });
         } else if file_type.is_symlink() {
-            tree.links.insert(relative);
+            if let Ok(target) = fs::read_link(&path) {
+                tree.nodes.insert(relative, Node::Link(target));
+            }
         } else if file_type.is_dir() {
             tree.entered.insert(relative);
+        }
+    }
+
+    let submodules = fs::read_to_string(root.join(".gitmodules")).unwrap_or_default();
+    for path in gitmodules::paths(&submodules) {
+        // Git refuses an absolute path here, and the root is not a submodule of itself.
+        if !path.starts_with('/')
+            && let Some(path) = resolve("", &path)
+            && !path.is_empty()
+        {
+            tree.nodes.entry(path).or_insert(Node::Submodule);
         }
     }
 

@@ -12,6 +12,7 @@
 //! basename wherever the file is. In both, `*` stays inside one path component and `**` crosses
 //! them. Matching is case sensitive.
 
+mod gitmodules;
 mod select;
 mod tree;
 mod walk;

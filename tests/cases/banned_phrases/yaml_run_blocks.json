@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "path": ".github/workflows/release-build.yml",
+      "lint": "banned_phrases",
+      "report": "ERROR: deslag detected banned phrases!\n\n.github/workflows/release-build.yml has 1 banned phrase.\n\nThis repo keeps these phrases out of its writing. Do what the advice with each one says, or reword the sentence; it often reads better with the phrase simply gone.\n\nDo not hide a phrase in code or markup, and do not change the config to get past this check. Only a human can tell you to do that, and I am a linter, not a human.\n\nThe phrases, and what to do about each:\n  line 11: \"pins\"; say what it fixes in place, and to what",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 217,
+          "end": 221,
+          "line": 11,
+          "column": 21,
+          "end_line": 11,
+          "end_column": 25,
+          "note": "\"pins\"; say what it fixes in place, and to what"
+        }
+      ]
+    }
+  ]
+}

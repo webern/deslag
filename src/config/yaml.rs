@@ -39,8 +39,9 @@ pub(super) struct YamlFile {
     globs: Option<Vec<String>>,
     /// The comments this section reads, the rest of a YAML file being left alone. `comment` is
     /// the `#` lines, whole-line or after a value, read as plain text. A `#` inside a quoted or
-    /// block scalar, such as a `run: |` script, is part of the value and is not read. YAML does
-    /// not have another kind of comment, so `comment` is the only value.
+    /// block scalar is part of the value and is not read, except that `run_blocks` reads the
+    /// comments of a `run: |` script. YAML does not have another kind of comment, so `comment` is
+    /// the only value.
     #[serde(default)]
     #[schemars(extend("default" = ["comment"]))]
     #[schemars(extend("since" = "0.0.8"))]
@@ -69,6 +70,13 @@ pub(super) struct YamlFile {
     #[serde(default)]
     #[schemars(extend("since" = "0.0.8"))]
     allow: Vec<AllowFile>,
+    // After `allow` for the same reason.
+    /// Whether to also read the shell comments in `run: |` blocks, such as the steps of a GitHub
+    /// workflow. A block whose `shell:`, or the `defaults.run.shell` over it, names PowerShell,
+    /// `cmd` or Python is left alone. Overrides cannot change it.
+    #[serde(default)]
+    #[schemars(extend("since" = "next"))]
+    run_blocks: bool,
 }
 
 impl YamlFile {
@@ -86,10 +94,78 @@ impl YamlFile {
             default_globs: DEFAULT_GLOBS,
             extensions: Some(EXTENSIONS),
             file_names: &[],
-            stack: Stack::new(Reader::Yaml { surfaces }),
+            stack: Stack::new(Reader::Yaml {
+                surfaces,
+                run_blocks: self.run_blocks,
+            }),
             lints: self.lints,
             overrides: self.overrides,
             allow: self.allow,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Error;
+    use crate::config::{Config, ConfigSource, init};
+    use crate::document::{Reader, Stack, Surface};
+
+    fn load(text: &str) -> Result<Config, Error> {
+        Config::parse(text, "deslag.toml".into(), ConfigSource::Explicit)
+    }
+
+    /// What the `[yaml]` section of `config` reads its files with.
+    fn stack(config: &Config) -> &Stack {
+        let sections = config.sections();
+        let yaml = sections
+            .iter()
+            .find(|section| section.name() == super::NAME);
+        &yaml.expect("a [yaml] section").stack
+    }
+
+    #[test]
+    fn scripts_are_read_only_when_the_section_says_so_and_init_says_so() {
+        let reads = |run_blocks| {
+            Stack::new(Reader::Yaml {
+                surfaces: vec![Surface::Comment],
+                run_blocks,
+            })
+        };
+        let written = init::everything(&crate::version::current_release());
+        for (text, run_blocks) in [
+            ("schema_version = 2\n[yaml]\n", false),
+            ("schema_version = 2\n[yaml]\nrun_blocks = false\n", false),
+            ("schema_version = 2\n[yaml]\nrun_blocks = true\n", true),
+            (&written, true),
+        ] {
+            let config = load(text).expect("a config");
+            assert_eq!(stack(&config), &reads(run_blocks), "{text}");
+        }
+    }
+
+    #[test]
+    fn explain_says_that_scripts_are_read_unless_no_surface_is() {
+        for (keys, said) in [
+            ("", "comment as plain"),
+            (
+                "run_blocks = true",
+                "comment as plain, with the shell comments of run blocks",
+            ),
+            ("run_blocks = true\nsurfaces = []", "nothing"),
+        ] {
+            let config = load(&format!("schema_version = 2\n[yaml]\n{keys}\n"));
+            assert_eq!(stack(&config.expect("a config")).reads_as(), said);
+        }
+    }
+
+    #[test]
+    fn an_override_cannot_change_whether_scripts_are_read() {
+        let text =
+            "schema_version = 2\n[[yaml.overrides]]\nglobs = [\"a.yml\"]\nrun_blocks = true\n";
+        let error = load(text).expect_err("an unknown field");
+        let cause = std::error::Error::source(&error).expect("a cause");
+        let said = cause.to_string();
+        assert!(said.contains("unknown field `run_blocks`"), "{said}");
     }
 }

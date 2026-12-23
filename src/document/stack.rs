@@ -113,6 +113,8 @@ pub enum Reader {
     Yaml {
         /// The kinds of comment to read. The rest of the file is not read.
         surfaces: Vec<Surface>,
+        /// Whether to read the shell comments in `run: |` blocks as well.
+        run_blocks: bool,
     },
     /// A Python file: the `#` comments, a region of prose for each run of them, and the docstrings,
     /// a region for each.
@@ -193,7 +195,10 @@ impl Stack {
             Reader::Cpp { surfaces } => cpp_regions::read(self, surfaces, source),
             Reader::Toml { surfaces } => toml_regions::read(self, surfaces, source),
             Reader::Make { surfaces } => make_regions::read(self, surfaces, source),
-            Reader::Yaml { surfaces } => yaml_regions::read(self, surfaces, source),
+            Reader::Yaml {
+                surfaces,
+                run_blocks,
+            } => yaml_regions::read(self, surfaces, *run_blocks, source),
             Reader::Python { surfaces } => python_regions::read(self, surfaces, source),
             Reader::Go { surfaces } => go_regions::read(self, surfaces, source),
             Reader::Shell { surfaces } => shell_regions::read(self, surfaces, source),
@@ -218,7 +223,7 @@ impl Stack {
                 | Reader::Cpp { surfaces }
                 | Reader::Toml { surfaces }
                 | Reader::Make { surfaces }
-                | Reader::Yaml { surfaces }
+                | Reader::Yaml { surfaces, .. }
                 | Reader::Python { surfaces }
                 | Reader::Go { surfaces }
                 | Reader::Shell { surfaces },
@@ -252,7 +257,7 @@ impl Stack {
             | Reader::Cpp { surfaces }
             | Reader::Toml { surfaces }
             | Reader::Make { surfaces }
-            | Reader::Yaml { surfaces }
+            | Reader::Yaml { surfaces, .. }
             | Reader::Python { surfaces }
             | Reader::Go { surfaces }
             | Reader::Shell { surfaces } => match surfaces.as_slice() {
@@ -267,7 +272,7 @@ impl Stack {
     }
 
     /// What this stack reads and with what, for `deslag explain`: each surface of a code file with
-    /// the markup that reads it, and the fences that Markdown reads the comments of.
+    /// the markup that reads it, and the code inside the file whose comments are read too.
     pub(crate) fn reads_as(&self) -> String {
         match &self.outer {
             Reader::Markdown { fences } => {
@@ -310,7 +315,7 @@ impl Stack {
             | Reader::Cpp { surfaces }
             | Reader::Toml { surfaces }
             | Reader::Make { surfaces }
-            | Reader::Yaml { surfaces }
+            | Reader::Yaml { surfaces, .. }
             | Reader::Python { surfaces }
             | Reader::Go { surfaces }
             | Reader::Shell { surfaces }
@@ -322,7 +327,7 @@ impl Stack {
             | Reader::Cpp { surfaces }
             | Reader::Toml { surfaces }
             | Reader::Make { surfaces }
-            | Reader::Yaml { surfaces }
+            | Reader::Yaml { surfaces, .. }
             | Reader::Python { surfaces }
             | Reader::Go { surfaces }
             | Reader::Shell { surfaces } => {
@@ -332,7 +337,13 @@ impl Stack {
                         format!("{} as {}", surface.name(), self.markup(*surface).name())
                     })
                     .collect();
-                each.join(", ")
+                let scripts = match self.outer {
+                    Reader::Yaml {
+                        run_blocks: true, ..
+                    } => ", with the shell comments of run blocks",
+                    _ => "",
+                };
+                format!("{}{scripts}", each.join(", "))
             }
         }
     }

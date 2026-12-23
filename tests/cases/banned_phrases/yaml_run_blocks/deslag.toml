@@ -1,0 +1,7 @@
+schema_version = 2
+
+[yaml]
+run_blocks = true
+
+[yaml.lints.banned_phrases.ban]
+pins = "say what it fixes in place, and to what"

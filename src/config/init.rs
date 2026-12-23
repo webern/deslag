@@ -3,9 +3,9 @@
 //! The config names everything deslag fails on, so a repo starts from one that names it all. `init`
 //! does not read the repo. It writes `deslag.toml` at the top of the git work tree (the current
 //! directory outside one), or the canonical TOML location `--config-path` names, in TOML:
-//! `schema_version`, the running release as the stamp, and in every section every lint the section
-//! can run, each setting the schema gives a default written out, each switch `true`, and every
-//! phrase of the catalogue in `banned_phrases.ban` with its advice.
+//! `schema_version`, the running release as the stamp, and in every section each switch of the
+//! section `true` and every lint it can run, each setting the schema gives a default written out,
+//! each switch `true`, and every phrase of the catalogue in `banned_phrases.ban` with its advice.
 //! `repo_layout` suits AGENTS.md alone, as its page says, so it goes in an override for
 //! `/AGENTS.md`. A setting that decides whether a lint checks anything and does not have a
 //! default takes the value the lint's page gives it, from `NEEDED`.
@@ -130,7 +130,7 @@ pub fn init(cwd: &Path, explicit: Option<&Path>, running: &semver::Version) -> R
 }
 
 /// The config `init` writes for the release `running`: every lint each section can run, every
-/// setting with a default, every switch on and the whole catalogue banned.
+/// setting of a lint with a default, every switch on and the whole catalogue banned.
 pub fn everything(running: &semver::Version) -> String {
     let inline = || {
         SchemaSettings::draft07()
@@ -198,6 +198,14 @@ pub fn everything(running: &semver::Version) -> String {
             }
         }
         let mut written = implicit();
+        for (key, property) in properties(&file["properties"][section.name()]) {
+            if is_switch(property) {
+                written[key.as_str()] = toml_edit::value(true);
+            }
+        }
+        if !written.is_empty() {
+            written = spaced(written);
+        }
         written.insert("lints", Item::Table(lints));
         if let Some(layout) = layout {
             let mut over_lints = implicit();
@@ -245,7 +253,7 @@ fn settings(schema: &Value) -> Table {
     table
 }
 
-/// Whether `schema` is the schema of a boolean, which bans what it names when it is `true`.
+/// Whether `schema` is the schema of a boolean, which turns on what it names when it is `true`.
 fn is_switch(schema: &Value) -> bool {
     match schema.get("type") {
         Some(Value::String(kind)) => kind == "boolean",

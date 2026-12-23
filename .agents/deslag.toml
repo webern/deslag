@@ -307,6 +307,9 @@ max_chars = 120
 [yaml]
 globs = ["**/*.yml", "**/*.yaml"]
 
+# The shell comments in the scripts of the workflows are held to the same characters and phrases.
+run_blocks = true
+
 # Every YAML file is checked unless it is excluded here, with a reason.
 exclude = [
   # Lint fixtures, whose findings are the point and whose output the .stderr files pin.

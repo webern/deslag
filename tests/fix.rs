@@ -659,3 +659,30 @@ fn fix_still_edits_a_file_beside_one_with_an_unreadable_budget() {
         stderr(&output)
     );
 }
+
+/// A comment in a `run: |` block is edited where the file holds it, and nothing around it is: not
+/// the YAML, the indent, the line breaks or the quotes in the script.
+#[test]
+fn fix_edits_the_comments_of_a_run_block_and_no_other_byte() {
+    let script = "jobs:\n  a:\n    steps:\n      - name: \"\u{201C}b\u{201D}\"\n        run: |\n          \
+                  # The \u{201C}first\u{201D} line\n          # and the job\u{2019}s second.\n          \
+                  echo \"\u{201C}c\u{201D}\"\n      - shell: pwsh\n        run: |\n          \
+                  # \u{201C}d\u{201D}\n";
+    let fixed = script
+        .replace("\u{201C}first\u{201D}", "\"first\"")
+        .replace("job\u{2019}s", "job's");
+    for ending in ["\n", "\r\n"] {
+        let repo = Repo::new();
+        repo.write(
+            "deslag.toml",
+            "schema_version = 2\n\n[yaml]\nrun_blocks = true\n\n[yaml.lints.banned_chars.groups]\nquotes = true\n",
+        );
+        repo.write("ci.yml", &script.replace('\n', ending));
+        let output = repo.run(&["fix"]);
+        assert_eq!(code(&output), 0, "{}", stderr(&output));
+        assert_eq!(
+            String::from_utf8(read(&repo, "ci.yml")).expect("UTF-8"),
+            fixed.replace('\n', ending)
+        );
+    }
+}

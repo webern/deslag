@@ -399,3 +399,51 @@ load-bearing = "say what depends on it"
 
 [python.lints.table_width]
 max_chars = 120
+
+# The comments of deslag's shell scripts: the build and check scripts, and those that train and
+# grade the taggers. They are held to the same characters and phrases as the Rust comments.
+[shell]
+globs = ["**/*.sh"]
+
+# Every shell script is checked unless it is excluded here, with a reason.
+exclude = [
+  # Lint fixtures, whose findings are the point and whose output the .stderr files pin.
+  "/tests/cases/**",
+]
+
+[shell.lints.banned_chars.groups]
+emoji = true
+dashes = true
+arrows = true
+ellipsis = true
+bullets = true
+math = true
+checks = true
+section = true
+box_drawing = true
+spaces = true
+invisible = true
+bidi = true
+quotes = true
+
+[shell.lints.banned_phrases]
+
+[shell.lints.banned_phrases.ban]
+byte-identical = 'say "identical", or name the check that shows it'
+"deliberately not" = "say what it does; what it does not do rarely needs saying"
+"it lands" = 'say what happens, such as "it is merged" or "it ships"'
+"lands on" = 'say what happens, such as "is merged into" or "reaches"'
+load-bearing = "say what depends on it"
+"never silently" = "say what it does instead, such as the error it reports"
+"not silently" = "say what it does instead, such as the error it reports"
+
+[shell.lints.verbs_no_nouns]
+
+[shell.lints.not_at_all]
+
+[shell.lints.verbs_nothing]
+
+[shell.lints.possessive_own]
+
+[shell.lints.table_width]
+max_chars = 120

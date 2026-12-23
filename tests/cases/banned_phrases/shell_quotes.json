@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "path": "scripts/run.sh",
+      "lint": "banned_phrases",
+      "report": "ERROR: deslag detected banned phrases!\n\nscripts/run.sh has 5 banned phrases.\n\nThis repo keeps these phrases out of its writing. Do what the advice with each one says, or reword the sentence; it often reads better with the phrase simply gone.\n\nDo not hide a phrase in code or markup, and do not change the config to get past this check. Only a human can tell you to do that, and I am a linter, not a human.\n\nThe phrases, and what to do about each:\n  line 2: \"delve\"; say what you looked at\n  line 6: \"delve\"; say what you looked at\n  line 8: \"delve\"; say what you looked at\n  line 9: \"delve\"; say what you looked at\n  line 16: \"delve\"; say what you looked at",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 25,
+          "end": 30,
+          "line": 2,
+          "column": 6,
+          "end_line": 2,
+          "end_column": 11,
+          "note": "\"delve\"; say what you looked at"
+        },
+        {
+          "kind": "occurrence",
+          "start": 170,
+          "end": 175,
+          "line": 6,
+          "column": 41,
+          "end_line": 6,
+          "end_column": 46,
+          "note": "\"delve\"; say what you looked at"
+        },
+        {
+          "kind": "occurrence",
+          "start": 252,
+          "end": 257,
+          "line": 8,
+          "column": 40,
+          "end_line": 8,
+          "end_column": 45,
+          "note": "\"delve\"; say what you looked at"
+        },
+        {
+          "kind": "occurrence",
+          "start": 308,
+          "end": 313,
+          "line": 9,
+          "column": 27,
+          "end_line": 9,
+          "end_column": 32,
+          "note": "\"delve\"; say what you looked at"
+        },
+        {
+          "kind": "occurrence",
+          "start": 383,
+          "end": 388,
+          "line": 16,
+          "column": 20,
+          "end_line": 16,
+          "end_column": 25,
+          "note": "\"delve\"; say what you looked at"
+        }
+      ]
+    }
+  ]
+}

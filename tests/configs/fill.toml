@@ -240,3 +240,33 @@ message = "{path} ends in a denial"
 [[go.overrides]]
 exclude = []
 globs = ["/tools/**"]
+
+[[shell.allow]]
+path = "a.sh"
+lint = "not_at_all"
+quote = "It does not parse at all."
+reason = "A frozen config sets every setting."
+
+[[shell.allow]]
+path = "a.sh"
+lint = "banned_chars"
+line = "# One. Two."
+reason = "A frozen config sets every setting."
+
+[shell.lints.banned_chars.ban]
+" " = "use a plain space"
+
+[shell.lints.not_at_all]
+
+[shell.lints.verbs_nothing]
+message = "{path} hides the noun"
+
+[shell.lints.possessive_own]
+message = "{path} pads a possessive"
+
+[shell.lints.denial_tail]
+message = "{path} ends in a denial"
+
+[[shell.overrides]]
+exclude = []
+globs = ["/tools/**"]

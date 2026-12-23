@@ -223,9 +223,9 @@ move_pin() {
     BASE="$(git -C "$ROOT" rev-parse HEAD)"
     rm -f "$BLOBS/remeasure/report.txt"
     if [[ "${PIN_LOCK_REMEASURE:-}" == 1 ]]; then
-        # Without the token, which the code under test has no need of. A failure is in the
+        # Without the token, which the code under test does not need. A failure is in the
         # report and the marker the last step of the job reads; the pin goes ahead.
-        # A hang must not keep the pin from the branch: the job's own timeout would skip it, so
+        # A hang must not keep the pin from the branch: the timeout of the job would skip it, so
         # this one is shorter. The run's marker, or the one written here, is what the job's last
         # step reads, in place of the outcome of the first measuring.
         local rc=0

@@ -98,7 +98,7 @@ pinned() {
 
 # Everything command $1 needs from the machine, checked in one pass so one run
 # names all of it, as make preflight does for the build. preflight itself runs
-# before every target and stays offline, so it checks none of this.
+# before every target and stays offline, so it does not check any of this.
 need() {
     local command="$1" tool missing=''
     shift
@@ -119,7 +119,7 @@ install_hint() {
     esac
 }
 
-# Why the last login() did not take: none (no gh, or gh has no token) or
+# Why the last login() did not take: none (no gh, or gh without a token) or
 # refused (gh has a token and the registry rejected it). The remedy differs.
 LOGIN_FAILURE=none
 
@@ -190,13 +190,13 @@ it happens again, the release has changed and the hash needs checking by hand."
 
 # Logs crane in with gh's token: a person's login, or in CI the workflow token
 # GH_TOKEN hands gh. Fails when there is none, which fetch lets pass, because a
-# public package needs no login. A token gh holds is not a token the registry
-# takes: a hosted environment may set GH_TOKEN to a stand-in its own proxy
-# accepts, and a person's token may lack the packages scope. So the login is
-# tried against the registry before anything relies on it, and dropped when the
-# registry refuses it, so a later anonymous request is not sent with bad
-# credentials. The check lists the package's tags, which any readable token
-# can do and the registry refuses with the same status as a push would.
+# public package does not need a login. A token gh holds is not a token the
+# registry takes: a hosted environment may set GH_TOKEN to a stand-in its own
+# proxy accepts, and a person's token may lack the packages scope. So the login
+# is tried against the registry before anything relies on it, and dropped when
+# the registry refuses it, so a later anonymous request is not sent with bad
+# credentials. The check lists the package's tags, which any readable token can
+# do and the registry refuses with the same status as a push would.
 login() {
     local token user
     LOGIN_FAILURE=none
@@ -323,7 +323,7 @@ lock_paths() {
 # Not byte-stable across tar versions, and it need not be: the fingerprint is
 # the layer's identity, and a layer whose fingerprint the lock already has is
 # never tarred again. bsdtar leaves out an entry it cannot store and still exits
-# 0, so the archive's own listing is held to the inventory before it is pushed.
+# 0, so the listing of the archive is held to the inventory before it is pushed.
 layer_tar() {
     (
         cd "$UNPACKED"
@@ -341,7 +341,7 @@ cannot store without failing, so a name or file type it rejects is the likely
 cause."
 }
 
-# The registry's own compressed blob for a layer the lock already has, so that
+# The registry's compressed blob for a layer the lock already has, so that
 # publish pushes those exact bytes and the digest cannot move: no tar, no gzip,
 # and crane passes a compressed file through untouched. Kept by digest so the
 # next publish does not download it again. Prints the path relative to .blobs.
@@ -417,7 +417,7 @@ Then run make fetch-blobs again, and the pinned image is fetched."
 }
 
 # A stamp equal to the lock says the tree is the pinned image. That is the whole
-# check, so it costs nothing before every target that reads the image. Only when
+# check, so it is cheap before every target that reads the image. Only when
 # the lock changed does fetch look harder, at whether the tree is safe to replace.
 fetch() {
     if [[ -d "$UNPACKED" ]] && cmp -s "$STAMP" "$LOCK"; then

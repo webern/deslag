@@ -422,6 +422,7 @@ fn each_line_entry_of_the_fill_names_a_line_of_the_frozen_repo() {
         ("yaml", "#"),
         ("python", "#"),
         ("go", "//"),
+        ("shell", "#"),
     ] {
         assert_eq!(
             line(section),

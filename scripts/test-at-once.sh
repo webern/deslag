@@ -28,8 +28,8 @@ cargo test ${CARGO_FLAGS:-} --profile "$profile" "$@" --no-run \
     sed -E 's/.*"manifest_path":"([^"]*)".*"src_path":"([^"]*)".*"executable":"([^"]*)".*/\2	\1	\3/' \
         >"$logs/binaries"
 
-# Each binary's pid, name and log, by index, and the indices not yet reported. The poll below forks
-# nothing per binary: it visits every one on each pass.
+# Each binary's pid, name and log, by index, and the indices not yet reported. The poll below does
+# not fork for each binary: it visits every one on each pass.
 pids=()
 names=()
 logfiles=()

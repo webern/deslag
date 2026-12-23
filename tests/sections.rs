@@ -1,9 +1,8 @@
-//! The code sections `[rust]`, `[toml]`, `[make]`, `[cpp]`, `[yaml]`, `[python]` and `[go]`: the
-//! files each selects, the comments it reads and what the config refuses at load. `ROWS` lists the
-//! sections, each rule is one test over it, and a rule only one language has is its own test. A test
-//! over `ROWS` passes when a row is missing, so `the_table_has_a_row_for_each_code_section` holds it
-//! to the schema, and every expected text is written out in its row. What the lints find in a comment is in
-//! `tests/cases`.
+//! The code sections, every one but `[md]`: the files each selects, the comments it reads and what
+//! the config refuses at load. `ROWS` lists the sections, each rule is one test over it, and a rule
+//! only one language has is its own test. A test over `ROWS` passes when a row is missing, so
+//! `the_table_has_a_row_for_each_code_section` holds it to the schema, and every expected text is
+//! written out in its row. What the lints find in a comment is in `tests/cases`.
 
 mod common;
 
@@ -70,7 +69,7 @@ struct Row {
     explained: S,
 }
 
-const ROWS: [Row; 7] = [
+const ROWS: [Row; 8] = [
     Row {
         name: "rust",
         file: "src/lib.rs",
@@ -434,6 +433,57 @@ const ROWS: [Row; 7] = [
         ),
         explained: "# selected by [go]: yes\n",
     },
+    Row {
+        name: "shell",
+        file: "src/lib.sh",
+        reads: "src/lib.sh has 2 banned characters",
+        source: "# A leading \u{2014} comment.\nx=\"a \u{2014} string\"\necho a # A trailing \u{2014} comment.\n",
+        doc_only: None,
+        comment_only: BOTH_LINES,
+        glob: "/src/**/*.sh",
+        override_glob: "/src/other/**",
+        scoped: &[
+            ("src/other/mod.sh", "# A \u{2014} dash, and we delve.\n"),
+            ("src/other/mod.bash", "# We delve.\n"),
+            ("build.sh", "# We delve.\n"),
+        ],
+        says: &[
+            "src/other/mod.sh has 1 banned character",
+            "src/other/mod.sh has 1 banned phrase",
+        ],
+        never_says: &["mod.bash", "build.sh", "src/lib.sh"],
+        bad_globs: &[
+            "scripts/*",
+            "install",
+            "*",
+            "*.{sh,md}",
+            "a.sh/",
+            "*.bats",
+            "*.bashrc",
+            ".bash_aliases",
+        ],
+        refusal: "shell.globs holds",
+        must_end_in: "end in .sh, .bash or .zsh or name .bash_profile, .bash_login, .profile, .bashrc, .bash_logout, .zshenv, .zprofile, .zshrc, .zlogin or .zlogout",
+        good_globs: &["/src/**/*.sh", "a.bash", "*.zsh", ".bashrc", "/home/.zshrc"],
+        surface_sets: &[&[], &["comment"]],
+        lints_place: "shell.lints",
+        override_place: "shell.overrides[0].lints",
+        reads_surfaces: "[shell] reads",
+        max_size_message: "invalid setting in deslag.toml: shell.lints.max_size_bytes is on, but it needs the whole file, which only [md] reads; [shell] reads the comment surface",
+        density_message: "invalid setting in deslag.toml: shell.lints.density is on, but it needs prose, which the comment surface gives; [shell] reads no surface",
+        variants: "unknown variant `docstring`, expected `comment`",
+        both_message: "src/lib.sh is selected by both [md] and [shell]; narrow their globs so that one of them selects it, or exclude it from one of them\n",
+        alone: "src/a.sh",
+        elsewhere: "elsewhere/a.zsh",
+        md_reads: &["notes.txt", "install", ".bash_aliases"],
+        no_section_message: "invalid setting in deslag.toml: no section reads .sh files; add a [shell] section to the config",
+        fix: (
+            "src/quote.sh",
+            "# A \u{2018}plain\u{2019} one.\nx=\"\u{2018}y\u{2019}\" # Parses the \u{201c}quoted\u{201d} word.\n",
+            "# A 'plain' one.\nx=\"\u{2018}y\u{2019}\" # Parses the \"quoted\" word.\n",
+        ),
+        explained: "# selected by [shell]: yes\n",
+    },
 ];
 
 /// The row of the section `name`.
@@ -772,6 +822,17 @@ fn a_makefile_named_alone_is_not_read_as_markdown_when_no_section_reads_it() {
         said,
         "invalid setting in deslag.toml: no section reads files named GNUmakefile; add a [make] section to the config"
     );
+}
+
+#[test]
+fn a_startup_file_of_a_shell_is_read_by_its_name() {
+    let config = toml(&chars("shell")).expect("a config");
+    let text = "# A \u{2014} dash.\n";
+    assert_eq!(findings(&config, ".zshrc", text).expect("findings"), 1);
+    let repo = repo(row("shell"), &chars("shell"));
+    repo.write("home/.bashrc", text);
+    let said = stderr(&repo.check());
+    assert!(said.contains("home/.bashrc has 1 banned"), "{said}");
 }
 
 #[test]

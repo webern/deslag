@@ -58,20 +58,20 @@ pub(super) struct AllowFile {
     #[schemars(schema_with = "lint_schema")]
     #[schemars(extend("since" = "0.0.3"))]
     lint: String,
-    /// The sentence, as the file holds it, without the `>` that a block quote starts its lines
-    /// with and the byte order mark that opens a file. A `>` inside a code span that wraps across
-    /// the lines of a block quote stays, and in a comment read as plain text, which is every C++,
-    /// Go, TOML, Makefile and YAML comment and a Rust comment that is not a doc comment, a `>` is
-    /// text. Spaces, tabs and line breaks fold to one space, so a sentence that is wrapped
-    /// differently still matches; a line break is LF or CR LF, or a lone CR in Markdown, while a
-    /// lone CR ends a C++ or Go `//` or a TOML, Makefile or YAML `#` comment and is a character of
-    /// its line in any other comment. Any other character must match exactly, a no-break space
-    /// included. The file must hold the sentence once, and the lint must find something in it, or
-    /// the entry fails the run. A `quote` may hold any character but a control character other
-    /// than a tab, CR or LF, since it must equal the sentence, which the file holds anyway. For
-    /// `density`, the whole paragraph or list item: the text of its sentences, from the first to the
-    /// last, folded as a sentence is, without a list item's marker. Reports, notices and `deslag
-    /// explain` write each character that shows as nothing or acts on the reader as `<U+XXXX>`.
+    /// The sentence, as the file holds it, without the `>` that a block quote starts its lines with
+    /// and the byte order mark that opens a file. A `>` inside a code span that wraps across the
+    /// lines of a block quote stays, and in a comment read as plain text, which is every comment
+    /// but a Rust doc comment, a `>` is text. Spaces, tabs and line breaks fold to one space, so a
+    /// sentence that is wrapped differently still matches; a line break is LF or CR LF, or a lone
+    /// CR in Markdown, while a lone CR ends a C++ or Go `//` comment or a `#` comment and is a
+    /// character of its line in any other comment. Any other character must match exactly, a
+    /// no-break space included. The file must hold the sentence once, and the lint must find
+    /// something in it, or the entry fails the run. A `quote` may hold any character but a control
+    /// character other than a tab, CR or LF, since it must equal the sentence, which the file holds
+    /// anyway. For `density`, the whole paragraph or list item: the text of its sentences, from the
+    /// first to the last, folded as a sentence is, without a list item's marker. Reports, notices
+    /// and `deslag explain` write each character that shows as nothing or acts on the reader as
+    /// `<U+XXXX>`.
     #[schemars(extend("since" = "0.0.3"))]
     #[serde(default)]
     quote: Option<String>,
@@ -506,7 +506,7 @@ mod tests {
 
     #[test]
     fn an_entry_is_read_in_every_section_that_takes_a_lint() {
-        for section in ["md", "rust", "cpp", "toml", "yaml", "python", "go"] {
+        for section in ["md", "rust", "cpp", "toml", "yaml", "python", "go", "shell"] {
             let text = entry("a/b.x", "banned_chars", "One. Two.", "A record.")
                 .replace("md.allow", &format!("{section}.allow"));
             let config = load(&text).expect("a config");

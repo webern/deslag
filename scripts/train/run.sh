@@ -6,8 +6,9 @@
 # fetch-ewt` fetches, and for the shapes the silver batch, which `make fetch-blobs` unpacks.
 #
 # The treebank's train and dev files are read from a copy under .train/ewt that opens with the
-# `# exam.trains` line scripts/ewt/ewt.lock gives each (a UD file has none). A trainer refuses a
-# file without `yes`. The test file is never copied, and only `milestone` has the exam read it.
+# `# exam.trains` line scripts/ewt/ewt.lock gives each (a UD file does not have one). A trainer
+# refuses a file without `yes`. The test file is never copied, and only `milestone` has the exam
+# read it.
 #
 # The owner's gold, tests/gold/owner.conllu, is a third set that is tagged, scored and compared beside
 # the two dev sets and nothing else: never trained on, never tuned on, never gated. See `no_owner`.
@@ -141,7 +142,7 @@ generate_brill() {
   done
 }
 
-# The exam's readings of deslag's own tagger: the dev sets, and the treebank's train set, which a
+# The exam's readings of deslag's tagger: the dev sets, and the treebank's train set, which a
 # learner that starts from deslag's tagger trains on. Each file has the gold the exam aligned.
 readings() {
   exam readings --gold "$ewt_train" --out .train/ewt-train.readings.conllu
@@ -372,7 +373,7 @@ shape_compare() {
 test_shapes() {
   python3 -m unittest discover -b -s scripts/train -p 'test_*.py'
   for set in "${report_sets[@]}"; do
-    # deslag's own run is the baseline's, copied beside the candidates'.
+    # deslag's run is the baseline's, copied beside the candidates'.
     cp ".train/$set.deslag.run.json" "$shapes_dir/$set.deslag.run.json"
     cp ".train/$set.deslag.report.txt" "$shapes_dir/$set.deslag.report.txt"
     for name in "${candidates[@]}"; do
@@ -416,8 +417,8 @@ test_shapes() {
 # the exam alone: `tokens` makes the skeleton, `readings --tokens` deslag's readings of it with no
 # gold, the trainer's `tag` the import, and `score --holdout` and `compare` print aggregates only.
 # `score --holdout` reads either file as holdout text whatever its header says (the treebank's test
-# file has none) and does all its work under a guard, so a panic or a load error names no word. No
-# gate, must-pass list, tic list or trainer runs on them.
+# file does not have one) and does all its work under a guard, so a panic or a load error does not
+# name a word. No gate, must-pass list, tic list or trainer runs on them.
 milestone_dir=.train/milestone
 milestone() {
   if [ $# -ne 2 ]; then

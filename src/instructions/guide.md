@@ -17,13 +17,13 @@ directory at or above where it runs, up to the top of the git work tree:
 ```
 
 That directory is the root; paths are from it. If a config exists, read it. If not, `deslag init`
-writes `deslag.toml` at the top, with every lint on.
+writes `deslag.toml` at the top, with all but `repo_paths` on.
 
 ## 2. Choose the files
 
-`[md]` lints every `*.md` file unless its `globs` say otherwise. Start with the files agents write
+`[md]` lints every `*.md` file unless its `globs` say otherwise. Start with files agents write
 and read, such as AGENTS.md, CLAUDE.md, skills and design docs. Ask before adding files a human
-writes, such as README.md. It also reads the comments of Rust, C, C++ and TOML code fences;
+writes, such as README.md. It also reads comments of Rust, C, C++ and TOML code fences;
 `fences.languages = []` turns that off.
 
 `[rust]`, `[cpp]`, `[toml]`, `[make]`, `[yaml]`, `[python]`, `[go]` and `[shell]` lint comments in

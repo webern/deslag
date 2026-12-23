@@ -6,8 +6,18 @@
     {
       "path": "README.md",
       "lint": "repo_paths",
-      "report": "ERROR: deslag detected a path the repository does not have!\n\nREADME.md names 5 paths that the repository does not have.\n\nA reader follows a path in a code span, and an agent goes looking for the file. Each of these was renamed, moved, deleted or never written. Find out which: search the repository for the file name, and the git history for where the file went. Then fix the side that is wrong. Write the path the file has now, say what took its place, or restore the file.\n\nDo not take a path out of its code span, or cut it short, to get past this check.\n\nThe paths:\n  line 5: src/tag/source.rs does not exist; src/tag/ does\n  line 5: src/tag/rules.rs does not exist; src/tag/ does\n  line 7: src/reader.rs does not exist; src/ does\n  line 10: src/span.rs does not exist; src/ does\n  line 14: ./src/words.rs does not exist; ./src/ does",
+      "report": "ERROR: deslag detected a path the repository does not have!\n\nREADME.md names 7 paths that the repository does not have.\n\nA reader follows a path in a code span, and an agent goes looking for the file. The repository had each path below, or spells it another way, and the text was not updated. Where a commit is named, read it to learn what took the place of the path. Then fix the side that is wrong: write the path the file has now, say what does its work now, or restore the file.\n\nDo not take a path out of its code span, or cut it short, to get past this check.\n\nThe paths:\n  line 3: src/Lib.rs is in the wrong letter case; the repo spells it src/lib.rs\n  line 5: src/tag/source.rs was removed since the last commit\n  line 5: src/tag/rules.rs was removed since the last commit\n  line 7: src/reader.rs was removed since the last commit\n  line 10: src/span.rs was removed since the last commit\n  line 11: src/grammar/ was removed since the last commit\n  line 15: ./src/words.rs was removed since the last commit",
       "marks": [
+        {
+          "kind": "occurrence",
+          "start": 30,
+          "end": 42,
+          "line": 3,
+          "column": 21,
+          "end_line": 3,
+          "end_column": 33,
+          "note": "src/Lib.rs is in the wrong letter case; the repo spells it src/lib.rs"
+        },
         {
           "kind": "occurrence",
           "start": 73,
@@ -16,7 +26,7 @@
           "column": 29,
           "end_line": 5,
           "end_column": 48,
-          "note": "src/tag/source.rs does not exist; src/tag/ does"
+          "note": "src/tag/source.rs was removed since the last commit"
         },
         {
           "kind": "occurrence",
@@ -26,7 +36,7 @@
           "column": 54,
           "end_line": 5,
           "end_column": 75,
-          "note": "src/tag/rules.rs does not exist; src/tag/ does"
+          "note": "src/tag/rules.rs was removed since the last commit"
         },
         {
           "kind": "occurrence",
@@ -36,7 +46,7 @@
           "column": 18,
           "end_line": 7,
           "end_column": 33,
-          "note": "src/reader.rs does not exist; src/ does"
+          "note": "src/reader.rs was removed since the last commit"
         },
         {
           "kind": "occurrence",
@@ -46,19 +56,33 @@
           "column": 4,
           "end_line": 10,
           "end_column": 17,
-          "note": "src/span.rs does not exist; src/ does"
+          "note": "src/span.rs was removed since the last commit"
         },
         {
           "kind": "occurrence",
-          "start": 315,
-          "end": 331,
-          "line": 14,
+          "start": 287,
+          "end": 301,
+          "line": 11,
+          "column": 26,
+          "end_line": 11,
+          "end_column": 40,
+          "note": "src/grammar/ was removed since the last commit"
+        },
+        {
+          "kind": "occurrence",
+          "start": 356,
+          "end": 372,
+          "line": 15,
           "column": 3,
-          "end_line": 14,
+          "end_line": 15,
           "end_column": 19,
-          "note": "./src/words.rs does not exist; ./src/ does"
+          "note": "./src/words.rs was removed since the last commit"
         }
       ]
     }
-  ]
+  ],
+  "base": {
+    "rev": "HEAD",
+    "merge_base": "[BASE]"
+  }
 }

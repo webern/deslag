@@ -1,4 +1,5 @@
-//! The change from a base to the working tree, as git sees it, for `--base` and `--diff`.
+//! The change from a base to the working tree, as git sees it, for `--base` and `--diff`,
+//! and the history of a path the tree lacks.
 //!
 //! This is the one module that runs git, as a subprocess. [`Change::against`] finds the commit
 //! where the base and HEAD meet, then asks git for every line the working tree adds or removes
@@ -6,7 +7,9 @@
 //! diff's options are all on the command line, so that a user's git config, such as
 //! `diff.noprefix` or `color.ui`, does not change the patch. [`parse`] reads the patch, so the
 //! mapping is tested without git. [`Change::text_at_base`] reads a file as it was at the base.
+//! [`History`] asks which commit removed a path, for `repo_paths`.
 
+mod history;
 mod patch;
 
 use std::collections::BTreeMap;
@@ -17,6 +20,7 @@ use std::process::{Command, Output};
 
 use crate::Error;
 
+pub use history::{Commit, History, Removal};
 pub use patch::parse;
 
 /// The change from a base to the working tree.
@@ -298,10 +302,14 @@ impl Change {
 
 /// Runs git with `args` in `root`. The error says why it could not start.
 fn git(root: &Path, args: &[&str]) -> Result<Output, String> {
-    Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(args)
+    run(root, |command| command.args(args))
+}
+
+/// Runs git in `root` with what `add` puts on its command line and in its environment.
+fn run(root: &Path, add: impl FnOnce(&mut Command) -> &mut Command) -> Result<Output, String> {
+    let mut command = Command::new("git");
+    command.arg("-C").arg(root);
+    add(&mut command)
         .output()
         .map_err(|error| match error.kind() {
             io::ErrorKind::NotFound => "git is not installed, or not on PATH".to_string(),

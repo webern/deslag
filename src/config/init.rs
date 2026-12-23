@@ -1,14 +1,14 @@
-//! `deslag init`: the config for a repo that does not have a config, with everything on.
+//! `deslag init`: the config for a repo that does not have a config, with nearly everything on.
 //!
 //! The config names everything deslag fails on, so a repo starts from one that names it all. `init`
 //! does not read the repo. It writes `deslag.toml` at the top of the git work tree (the current
 //! directory outside one), or the canonical TOML location `--config-path` names, in TOML:
 //! `schema_version`, the running release as the stamp, and in every section each switch of the
-//! section `true` and every lint it can run, each setting the schema gives a default written out,
-//! each switch `true`, and every phrase of the catalogue in `banned_phrases.ban` with its advice.
-//! `repo_layout` suits AGENTS.md alone, as its page says, so it goes in an override for
-//! `/AGENTS.md`. A setting that decides whether a lint checks anything and does not have a
-//! default takes the value the lint's page gives it, from `NEEDED`.
+//! section `true` and every lint it can run but those [`LEFT_OUT`], each setting the schema gives a
+//! default written out, each switch `true`, and every phrase of the catalogue in
+//! `banned_phrases.ban` with its advice. `repo_layout` suits AGENTS.md alone, as its page says, so
+//! it goes in an override for `/AGENTS.md`. A setting that decides whether a lint checks anything
+//! and does not have a default takes the value the lint's page gives it, from `NEEDED`.
 //!
 //! The text comes from the schema and the catalogue, so a lint, setting or phrase that is added
 //! reaches it with no edit here; `tests/instructions.rs` holds it to the lints pages. The text is
@@ -50,6 +50,10 @@ max_percent = 1
 /// alone.
 const LAYOUT_GLOBS: &[&str] = &["/AGENTS.md"];
 
+/// The lints `init` does not turn on. `repo_paths` needs a full clone, which a CI checkout is not
+/// by default, and an override for each file that tells of the past, which only a person can name.
+pub const LEFT_OUT: &[Lint] = &[Lint::RepoPaths];
+
 /// What `init` did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Init {
@@ -62,8 +66,8 @@ impl Init {
     pub fn lines(&self) -> Vec<String> {
         vec![
             format!(
-                "wrote {}, which turns on every lint where it can run, bans every phrase deslag \
-                 recommends and every group of characters",
+                "wrote {}, which turns on every lint but repo_paths where it can run, bans every \
+                 phrase deslag recommends and every group of characters",
                 self.path
             ),
             "run deslag check: in a repo deslag has not been tuned for, most files fail at first, \
@@ -129,8 +133,8 @@ pub fn init(cwd: &Path, explicit: Option<&Path>, running: &semver::Version) -> R
     })
 }
 
-/// The config `init` writes for the release `running`: every lint each section can run, every
-/// setting of a lint with a default, every switch on and the whole catalogue banned.
+/// The config `init` writes for the release `running`: every lint each section can run but those
+/// [`LEFT_OUT`], every setting of a lint with a default, every switch on and the whole catalogue banned.
 pub fn everything(running: &semver::Version) -> String {
     let inline = || {
         SchemaSettings::draft07()
@@ -163,7 +167,7 @@ pub fn everything(running: &semver::Version) -> String {
         let mut lints = implicit();
         let mut layout = None;
         for lint in Lint::ALL {
-            if !section.stack.provides(lint.needs()) {
+            if LEFT_OUT.contains(&lint) || !section.stack.provides(lint.needs()) {
                 continue;
             }
             let id = lint.id();

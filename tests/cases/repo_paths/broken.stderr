@@ -1,16 +1,18 @@
 ERROR: deslag detected a path the repository does not have!
 
-README.md names 5 paths that the repository does not have.
+README.md names 7 paths that the repository does not have.
 
-A reader follows a path in a code span, and an agent goes looking for the file. Each of these was renamed, moved, deleted or never written. Find out which: search the repository for the file name, and the git history for where the file went. Then fix the side that is wrong. Write the path the file has now, say what took its place, or restore the file.
+A reader follows a path in a code span, and an agent goes looking for the file. The repository had each path below, or spells it another way, and the text was not updated. Where a commit is named, read it to learn what took the place of the path. Then fix the side that is wrong: write the path the file has now, say what does its work now, or restore the file.
 
 Do not take a path out of its code span, or cut it short, to get past this check.
 
 The paths:
-  line 5: src/tag/source.rs does not exist; src/tag/ does
-  line 5: src/tag/rules.rs does not exist; src/tag/ does
-  line 7: src/reader.rs does not exist; src/ does
-  line 10: src/span.rs does not exist; src/ does
-  line 14: ./src/words.rs does not exist; ./src/ does
+  line 3: src/Lib.rs is in the wrong letter case; the repo spells it src/lib.rs
+  line 5: src/tag/source.rs was removed since the last commit
+  line 5: src/tag/rules.rs was removed since the last commit
+  line 7: src/reader.rs was removed since the last commit
+  line 10: src/span.rs was removed since the last commit
+  line 11: src/grammar/ was removed since the last commit
+  line 15: ./src/words.rs was removed since the last commit
 
 deslag: 1 of 1 files naming paths the repository lacks.

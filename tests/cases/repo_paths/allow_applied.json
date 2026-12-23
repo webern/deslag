@@ -6,7 +6,7 @@
     {
       "path": "README.md",
       "lint": "repo_paths",
-      "report": "ERROR: deslag detected a path the repository does not have!\n\nREADME.md names 1 path that the repository does not have.\n\nA reader follows a path in a code span, and an agent goes looking for the file. Each of these was renamed, moved, deleted or never written. Find out which: search the repository for the file name, and the git history for where the file went. Then fix the side that is wrong. Write the path the file has now, say what took its place, or restore the file.\n\nDo not take a path out of its code span, or cut it short, to get past this check.\n\nThe paths:\n  line 5: src/lost.rs does not exist; src/ does",
+      "report": "ERROR: deslag detected a path the repository does not have!\n\nREADME.md names 1 path that the repository does not have.\n\nA reader follows a path in a code span, and an agent goes looking for the file. The repository had each path below, or spells it another way, and the text was not updated. Where a commit is named, read it to learn what took the place of the path. Then fix the side that is wrong: write the path the file has now, say what does its work now, or restore the file.\n\nDo not take a path out of its code span, or cut it short, to get past this check.\n\nThe paths:\n  line 5: src/lost.rs was removed since the last commit",
       "marks": [
         {
           "kind": "occurrence",
@@ -16,11 +16,15 @@
           "column": 23,
           "end_line": 5,
           "end_column": 36,
-          "note": "src/lost.rs does not exist; src/ does"
+          "note": "src/lost.rs was removed since the last commit"
         }
       ]
     }
   ],
+  "base": {
+    "rev": "HEAD",
+    "merge_base": "[BASE]"
+  },
   "exemptions": [
     {
       "section": "md",
@@ -38,7 +42,7 @@
           "column": 18,
           "end_line": 3,
           "end_column": 31,
-          "note": "src/gone.rs does not exist; src/ does"
+          "note": "src/gone.rs was removed since the last commit"
         }
       ],
       "added": false

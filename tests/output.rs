@@ -65,7 +65,7 @@ repo/
 
 A paragraph that runs on well past sixty characters, which is the limit here.
 
-It ships no binary. It does not build at all. It finds nothing. It reads the crate's own config. The tool is a linter, not a formatter. See `docs/big.md` and `docs/gone.md`.
+It ships no binary. It does not build at all. It finds nothing. It reads the crate's own config. The tool is a linter, not a formatter. See `docs/big.md` and `docs/Big.md`.
 
 | Name | What it is for |
 | ---- | -------------- |

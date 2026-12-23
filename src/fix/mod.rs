@@ -27,6 +27,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use crate::Error;
+use crate::change::History;
 use crate::config::{Allow, Config, Section};
 use crate::document::{Document, Edit, Refusal};
 use crate::glob::{self, RepoFile, Tree};
@@ -264,7 +265,8 @@ fn chosen<'t, 'c>(
 }
 
 /// Fixes `text`, the contents of the file at `relative` in `tree`, in passes until one does not
-/// make an edit. `label` is the config's path, as a report names it.
+/// make an edit. `label` is the config's path, as a report names it. The lint that asks the git
+/// history does not make an edit, so none is read.
 fn passes(
     config: &Config,
     label: &str,
@@ -282,7 +284,15 @@ fn passes(
     for pass in 0.. {
         let lint::Checked {
             document, findings, ..
-        } = lint::check_text(config, section, relative, text.as_bytes(), &text, tree)?;
+        } = lint::check_text(
+            config,
+            section,
+            relative,
+            text.as_bytes(),
+            &text,
+            tree,
+            &History::default(),
+        )?;
         let held = held(&document, section.allow_for(relative));
         let places: Vec<(Mark, Result<Edit, Unfixed>)> = findings
             .iter()

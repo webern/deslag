@@ -31,7 +31,7 @@ use schemars::generate::SchemaSettings;
 use serde::Serialize;
 
 use crate::Error;
-use crate::change::{self, Change};
+use crate::change::{self, Change, History};
 use crate::config::paths::SINCE;
 use crate::config::{Allow, Config, Lints, Section};
 use crate::document::{Document, Edit, Location, Need};
@@ -551,6 +551,8 @@ pub struct Report {
     pub config: String,
     /// Each directory the walk could not read and so did not check. Nothing in it was linted.
     pub skipped: Vec<Skipped>,
+    /// Why the git history could not be read, when `repo_paths` asked for it and could not have it.
+    pub unread_history: Option<String>,
 }
 
 /// The base a run read a change from, given with `--base` or `--diff`.
@@ -579,17 +581,22 @@ impl Report {
         self.findings.is_empty() && !self.exemptions.iter().any(Exemption::failed)
     }
 
-    /// A line for each directory the walk skipped, to print before the findings.
+    /// A line for each thing the run could not read, to print before the findings: each directory
+    /// the walk skipped, and the git history.
     pub fn warnings(&self) -> Vec<String> {
-        self.skipped
-            .iter()
-            .map(|skipped| {
-                format!(
-                    "deslag: warning: cannot read {}, skipped: {}",
-                    skipped.path, skipped.error
-                )
-            })
-            .collect()
+        let skipped = self.skipped.iter().map(|skipped| {
+            format!(
+                "deslag: warning: cannot read {}, skipped: {}",
+                skipped.path, skipped.error
+            )
+        });
+        let history = self.unread_history.iter().map(|problem| {
+            format!(
+                "deslag: warning: repo_paths cannot read the git history, so it reports no missing \
+                 path: {problem}. It needs a full clone; in CI, fetch one with fetch-depth: 0."
+            )
+        });
+        skipped.chain(history).collect()
     }
 
     /// The entries that did not hold.
@@ -711,6 +718,7 @@ impl Report {
             exemptions,
             config: self.config.clone(),
             skipped: self.skipped.clone(),
+            unread_history: self.unread_history.clone(),
         }
     }
 }
@@ -732,18 +740,28 @@ pub fn check_repo(root: &Path, config: &Config, change: Option<&Change>) -> Resu
     };
 
     let tree = glob::walk(root)?;
+    let history = History::of(root);
     let mut exemptions = Vec::new();
     for (file, section) in select(&tree, config)? {
         report.scanned.push(file.relative.clone());
 
         let contents = read(file)?;
         let text = decode(&contents);
-        let checked = check_text(config, section, &file.relative, &contents, &text, &tree)?;
+        let checked = check_text(
+            config,
+            section,
+            &file.relative,
+            &contents,
+            &text,
+            &tree,
+            &history,
+        )?;
         report.findings.extend(checked.findings);
         exemptions.extend(checked.exemptions);
     }
     report.exemptions = allow::settle(config, &tree, exemptions);
     report.skipped = tree.skipped;
+    report.unread_history = history.problem().map(str::to_string);
     if let Some(change) = change {
         allow::mark_added(root, config, change, &mut report.exemptions)?;
     }
@@ -801,6 +819,8 @@ pub(crate) fn decode(bytes: &[u8]) -> Cow<'_, str> {
 /// The `allow` entries of that section that name `relative` are applied, so the findings they
 /// exempt are not returned, whether or not the section selects the file. An entry that does not
 /// hold is dropped, not reported: [`check_repo`] reports it, and fails the run.
+///
+/// Git is not run, so `repo_paths` finds a path in the wrong letter case and no removed one.
 pub fn check_file(
     config: &Config,
     relative: &str,
@@ -809,7 +829,8 @@ pub fn check_file(
 ) -> Result<Vec<Finding>, Error> {
     let text = decode(contents);
     let section = config.section_to_read(relative)?;
-    Ok(check_text(config, section, relative, contents, &text, tree)?.findings)
+    let history = History::default();
+    Ok(check_text(config, section, relative, contents, &text, tree, &history)?.findings)
 }
 
 /// What running the lints over one file came to.
@@ -827,7 +848,7 @@ pub(crate) struct Checked<'a> {
 /// caller that edits it: the section's stack reads the file, so a fix reads a file as the check
 /// does. The section's `allow` entries for the file are applied here, so
 /// that `check`, `fix` and `--diff` agree on what is exempt: a fix never edits an exempted
-/// occurrence.
+/// occurrence. `history` answers for the paths `tree` lacks.
 pub(crate) fn check_text<'a>(
     config: &Config,
     section: &Section,
@@ -835,6 +856,7 @@ pub(crate) fn check_text<'a>(
     contents: &[u8],
     text: &'a str,
     tree: &Tree,
+    history: &History,
 ) -> Result<Checked<'a>, Error> {
     let lints = section.lints_for(relative);
     let contradiction = lints.contradiction().or_else(|| {
@@ -888,8 +910,8 @@ pub(crate) fn check_text<'a>(
                 table_width::check(&document, lints.table_width.as_ref()).map(Violation::TableWidth)
             }
             Lint::RepoPaths => {
-                let dir = glob::parent(relative);
-                repo_paths::check(&document, tree, dir, lints.repo_paths.as_ref())
+                let settings = lints.repo_paths.as_ref();
+                repo_paths::check(&document, tree, history, relative, settings)
                     .map(Violation::RepoPaths)
             }
         };

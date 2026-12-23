@@ -1,0 +1,9 @@
+schema_version = 2
+
+[md.lints.repo_paths]
+
+[[md.allow]]
+path = "README.md"
+lint = "repo_paths"
+quote = "Never bring back `src/gone.rs`."
+reason = "The file must stay absent."

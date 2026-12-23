@@ -1,0 +1,1 @@
+deslag: warning: repo_paths cannot read the git history, so it reports no missing path: this is not a git repository. It needs a full clone; in CI, fetch one with fetch-depth: 0.

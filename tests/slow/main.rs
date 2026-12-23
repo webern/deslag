@@ -8,6 +8,7 @@ mod common;
 
 mod corpus;
 mod diff;
+mod history;
 mod init;
 mod sample;
 mod update;

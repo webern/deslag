@@ -6,7 +6,7 @@
     {
       "path": "README.md",
       "lint": "repo_paths",
-      "report": "ERROR: deslag detected a path the repository does not have!\n\nREADME.md names 1 path that the repository does not have.\n\nFix the paths of README.md.\n\nThe paths:\n  line 3: src/gone.rs does not exist; src/ does",
+      "report": "ERROR: deslag detected a path the repository does not have!\n\nREADME.md names 1 path that the repository does not have.\n\nFix the paths of README.md.\n\nThe paths:\n  line 3: src/gone.rs was removed since the last commit",
       "marks": [
         {
           "kind": "occurrence",
@@ -16,9 +16,13 @@
           "column": 23,
           "end_line": 3,
           "end_column": 36,
-          "note": "src/gone.rs does not exist; src/ does"
+          "note": "src/gone.rs was removed since the last commit"
         }
       ]
     }
-  ]
+  ],
+  "base": {
+    "rev": "HEAD",
+    "merge_base": "[BASE]"
+  }
 }

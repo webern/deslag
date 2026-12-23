@@ -11,7 +11,7 @@ use common::config_toml::{assert_runs_clean, lints_turned_on, toml_blocks, toml_
 use common::schema::resolve;
 use common::{Repo, code, raw_stderr, stderr, stdout};
 use deslag::Lint;
-use deslag::config::init::everything;
+use deslag::config::init::{LEFT_OUT, everything};
 use deslag::config::{
     CANONICAL_CONFIG_STEMS, CONFIG_EXTENSIONS, SCHEMA_VERSION, canonical_config_paths, schema,
 };
@@ -281,7 +281,13 @@ fn init_writes_the_lints_tables_in_every_section_and_bans_the_catalogue() {
     let text = lints();
     let mut pages = format!("schema_version = {SCHEMA_VERSION}\n");
     for section in written.sections() {
-        for (_, page) in lint_sections(&text) {
+        for (heading, page) in lint_sections(&text) {
+            if LEFT_OUT
+                .iter()
+                .any(|lint| heading == format!("`{}`", lint.id()))
+            {
+                continue;
+            }
             for block in toml_blocks(page) {
                 let block = block
                     .replace("[md.", &format!("[{}.", section.name()))

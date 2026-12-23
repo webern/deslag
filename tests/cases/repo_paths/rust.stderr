@@ -2,12 +2,12 @@ ERROR: deslag detected a path the repository does not have!
 
 src/lib.rs names 2 paths that the repository does not have.
 
-A reader follows a path in a code span, and an agent goes looking for the file. Each of these was renamed, moved, deleted or never written. Find out which: search the repository for the file name, and the git history for where the file went. Then fix the side that is wrong. Write the path the file has now, say what took its place, or restore the file.
+A reader follows a path in a code span, and an agent goes looking for the file. The repository had each path below, or spells it another way, and the text was not updated. Where a commit is named, read it to learn what took the place of the path. Then fix the side that is wrong: write the path the file has now, say what does its work now, or restore the file.
 
 Do not take a path out of its code span, or cut it short, to get past this check.
 
 The paths:
-  line 1: src/read.rs does not exist; src/ does
-  line 1: src/rules.rs does not exist; src/ does
+  line 1: src/read.rs was removed since the last commit
+  line 1: src/rules.rs was removed since the last commit
 
 deslag: 1 of 2 files naming paths the repository lacks.

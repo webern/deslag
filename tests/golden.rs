@@ -17,7 +17,8 @@
 //! Each fixture is linted alone with an empty tree, so a lint that asks the repo about a path does
 //! not find it there. `repo_layout` fails every fixture that has the section, since none of the
 //! paths it lists exist. It fails one without the section in any repo, and the set leaves it
-//! out.
+//! out. `repo_paths` does not fail a fixture, since it is silent where the repo lacks the directory
+//! of a path, so its file records how many paths it reads in each.
 //!
 //! `make fix-golden` rewrites the files from what the lints find now; read the diff before
 //! committing it.
@@ -37,6 +38,7 @@ use deslag::glob::Tree;
 use deslag::lint::density;
 use deslag::lint::max_size_bytes;
 use deslag::lint::repo_layout::Problem;
+use deslag::lint::repo_paths;
 use deslag::tag::{Confidence, Features, Origin, RULES_VERSION, Reading, Tag, VERSION};
 use deslag::{Config, ConfigSource, Lint, Violation, check_file};
 
@@ -94,6 +96,7 @@ fn record_of(violation: &Violation) -> Option<String> {
         Violation::VerbsNothing(over) => format!("matches:{}", over.matches.len()),
         Violation::PossessiveOwn(over) => format!("matches:{}", over.matches.len()),
         Violation::DenialTail(over) => format!("matches:{}", over.matches.len()),
+        Violation::RepoPaths(over) => format!("missing:{}", over.missing.len()),
         Violation::TableWidth(over) => {
             let tables: Vec<String> = over
                 .tables
@@ -112,6 +115,11 @@ fn note(lint: Lint) -> &'static str {
         Lint::RepoLayout => {
             "# In an empty directory every path a layout lists is missing, so each fixture with the\n\
              # section fails. One without it is left out, and counted as passing.\n"
+        }
+        Lint::RepoPaths => {
+            "# In an empty directory the lint is silent on every path, so no fixture fails. Listed is\n\
+             # each that names a path in a code span, and how many. One that names none is counted as\n\
+             # passing.\n"
         }
         _ => "",
     }
@@ -224,6 +232,15 @@ fn every_lint_finds_what_its_golden_file_says() {
                 let lint = finding.violation.lint();
                 found.entry(lint).or_default().push((fixture, record));
             }
+        }
+    }
+
+    for fixture in fixtures {
+        let text = String::from_utf8_lossy(&fixture.bytes);
+        let named = repo_paths::read(&Document::markdown(&text)).len();
+        if named > 0 {
+            let row = (fixture, format!("named:{named}"));
+            found.entry(Lint::RepoPaths).or_default().push(row);
         }
     }
 

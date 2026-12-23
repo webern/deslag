@@ -20,7 +20,7 @@ use deslag::Lint;
 ///
 /// A new lint adds its `broken` here. A case this names that is renamed or deleted needs another
 /// of the same kind in its place.
-pub const SAMPLE: [&str; 17] = [
+pub const SAMPLE: [&str; 18] = [
     "banned_chars/broken",
     "banned_phrases/broken",
     "denial_tail/broken",
@@ -30,6 +30,7 @@ pub const SAMPLE: [&str; 17] = [
     "not_at_all/broken",
     "possessive_own/broken",
     "repo_layout/broken",
+    "repo_paths/broken",
     "table_width/broken",
     "verbs_no_nouns/broken",
     "verbs_nothing/broken",
@@ -101,6 +102,7 @@ fn every_entry_of_the_sample_is_of_the_kind_the_rule_says() {
     assert_eq!(exit_of("possessive_own/broken"), 1, "possessive_own/broken");
     assert_eq!(exit_of("table_width/broken"), 1, "table_width/broken");
     assert_eq!(exit_of("repo_layout/broken"), 1, "repo_layout/broken");
+    assert_eq!(exit_of("repo_paths/broken"), 1, "repo_paths/broken");
     assert_eq!(exit_of("verbs_no_nouns/broken"), 1, "verbs_no_nouns/broken");
     assert_eq!(exit_of("verbs_nothing/broken"), 1, "verbs_nothing/broken");
 

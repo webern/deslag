@@ -70,4 +70,6 @@ load-bearing = "say what depends on it"
 
 [md.lints.denial_tail]
 
+[md.lints.repo_paths]
+
 [md.lints.table_width]

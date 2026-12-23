@@ -1,0 +1,34 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 2,
+  "findings": [
+    {
+      "path": "src/lib.rs",
+      "lint": "repo_paths",
+      "report": "ERROR: deslag detected a path the repository does not have!\n\nsrc/lib.rs names 2 paths that the repository does not have.\n\nA reader follows a path in a code span, and an agent goes looking for the file. Each of these was renamed, moved, deleted or never written. Find out which: search the repository for the file name, and the git history for where the file went. Then fix the side that is wrong. Write the path the file has now, say what took its place, or restore the file.\n\nDo not take a path out of its code span, or cut it short, to get past this check.\n\nThe paths:\n  line 1: src/read.rs does not exist; src/ does\n  line 1: src/rules.rs does not exist; src/ does",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 32,
+          "end": 45,
+          "line": 1,
+          "column": 33,
+          "end_line": 1,
+          "end_column": 46,
+          "note": "src/read.rs does not exist; src/ does"
+        },
+        {
+          "kind": "occurrence",
+          "start": 64,
+          "end": 78,
+          "line": 1,
+          "column": 65,
+          "end_line": 1,
+          "end_column": 79,
+          "note": "src/rules.rs does not exist; src/ does"
+        }
+      ]
+    }
+  ]
+}

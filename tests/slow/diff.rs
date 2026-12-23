@@ -357,6 +357,30 @@ fn a_deleted_directory_leaves_an_untouched_layout_unreported() {
     );
 }
 
+/// The same holds of a path in prose: the file it names is deleted, and the line that names it is
+/// not part of the change.
+#[test]
+fn a_deleted_file_leaves_an_untouched_mention_unreported() {
+    let guide = "# Guide\n\nThe reader is `src/read.rs`, under `src/lib.rs`.\n";
+    let repo = repo(&[
+        ("guide.md", guide),
+        ("src/read.rs", ""),
+        ("src/lib.rs", ""),
+        (
+            "deslag.toml",
+            "schema_version = 2\n\n[md.lints.repo_paths]\n",
+        ),
+    ]);
+    fs::remove_file(repo.root().join("src/read.rs")).expect("a removable file");
+
+    let output = deslag(repo.root(), &["check", "--diff", "main"]);
+    assert_eq!(code(&output), 0, "{}", stderr(&output));
+    assert_eq!(
+        found(repo.root(), &["check"]),
+        [finding("guide.md", "repo_paths", &[3])]
+    );
+}
+
 #[test]
 fn crlf_lines_are_counted_as_lf_lines() {
     let repo = repo(&[

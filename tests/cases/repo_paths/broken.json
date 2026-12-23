@@ -1,0 +1,64 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "path": "README.md",
+      "lint": "repo_paths",
+      "report": "ERROR: deslag detected a path the repository does not have!\n\nREADME.md names 5 paths that the repository does not have.\n\nA reader follows a path in a code span, and an agent goes looking for the file. Each of these was renamed, moved, deleted or never written. Find out which: search the repository for the file name, and the git history for where the file went. Then fix the side that is wrong. Write the path the file has now, say what took its place, or restore the file.\n\nDo not take a path out of its code span, or cut it short, to get past this check.\n\nThe paths:\n  line 5: src/tag/source.rs does not exist; src/tag/ does\n  line 5: src/tag/rules.rs does not exist; src/tag/ does\n  line 7: src/reader.rs does not exist; src/ does\n  line 10: src/span.rs does not exist; src/ does\n  line 14: ./src/words.rs does not exist; ./src/ does",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 73,
+          "end": 92,
+          "line": 5,
+          "column": 29,
+          "end_line": 5,
+          "end_column": 48,
+          "note": "src/tag/source.rs does not exist; src/tag/ does"
+        },
+        {
+          "kind": "occurrence",
+          "start": 98,
+          "end": 119,
+          "line": 5,
+          "column": 54,
+          "end_line": 5,
+          "end_column": 75,
+          "note": "src/tag/rules.rs does not exist; src/tag/ does"
+        },
+        {
+          "kind": "occurrence",
+          "start": 155,
+          "end": 170,
+          "line": 7,
+          "column": 18,
+          "end_line": 7,
+          "end_column": 33,
+          "note": "src/reader.rs does not exist; src/ does"
+        },
+        {
+          "kind": "occurrence",
+          "start": 208,
+          "end": 221,
+          "line": 10,
+          "column": 4,
+          "end_line": 10,
+          "end_column": 17,
+          "note": "src/span.rs does not exist; src/ does"
+        },
+        {
+          "kind": "occurrence",
+          "start": 315,
+          "end": 331,
+          "line": 14,
+          "column": 3,
+          "end_line": 14,
+          "end_column": 19,
+          "note": "./src/words.rs does not exist; ./src/ does"
+        }
+      ]
+    }
+  ]
+}

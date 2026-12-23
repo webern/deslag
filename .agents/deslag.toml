@@ -81,6 +81,9 @@ max_paragraph_chars = 500
 [md.lints.table_width]
 max_chars = 120
 
+# This repo's docs name its files as they are now, so each path must exist.
+[md.lints.repo_paths]
+
 [[md.allow]]
 path = "src/instructions/lints/possessive_own.md"
 lint = "denial_tail"

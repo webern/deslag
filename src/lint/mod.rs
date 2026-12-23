@@ -16,6 +16,7 @@ pub mod not_at_all;
 pub mod pattern;
 pub mod possessive_own;
 pub mod repo_layout;
+pub mod repo_paths;
 pub mod table_width;
 pub mod verbs_no_nouns;
 pub mod verbs_nothing;
@@ -69,11 +70,13 @@ pub enum Lint {
     DenialTail,
     /// `table_width`: a Markdown table wider than its limit, read as raw text.
     TableWidth,
+    /// `repo_paths`: a code span that names a path the repo lacks.
+    RepoPaths,
 }
 
 impl Lint {
     /// Every lint, in the order they run on a file.
-    pub const ALL: [Lint; 12] = [
+    pub const ALL: [Lint; 13] = [
         Lint::MaxSizeBytes,
         Lint::MaxEmphasis,
         Lint::RepoLayout,
@@ -86,6 +89,7 @@ impl Lint {
         Lint::PossessiveOwn,
         Lint::DenialTail,
         Lint::TableWidth,
+        Lint::RepoPaths,
     ];
 
     /// Its name: the key of its table in the config, and its id wherever a run is reported.
@@ -103,6 +107,7 @@ impl Lint {
             Lint::PossessiveOwn => "possessive_own",
             Lint::DenialTail => "denial_tail",
             Lint::TableWidth => "table_width",
+            Lint::RepoPaths => "repo_paths",
         }
     }
 
@@ -142,7 +147,8 @@ impl Lint {
             | Lint::BannedChars
             | Lint::BannedPhrases
             | Lint::Density
-            | Lint::TableWidth => Need::Text,
+            | Lint::TableWidth
+            | Lint::RepoPaths => Need::Text,
         }
     }
 
@@ -177,6 +183,10 @@ impl Lint {
                  body, not on the transport coding\"."
             }
             Lint::TableWidth => "A table must not be written on a line wider than its limit.",
+            Lint::RepoPaths => {
+                "A path in a code span, under a directory the repository has, must be in the \
+                 repository."
+            }
         }
     }
 
@@ -196,6 +206,7 @@ impl Lint {
             Lint::PossessiveOwn => &["with possessives padded with \"own\""],
             Lint::DenialTail => &["with sentences that end in a denial"],
             Lint::TableWidth => &["with wide tables"],
+            Lint::RepoPaths => &["naming paths the repository lacks"],
         }
     }
 }
@@ -273,6 +284,8 @@ pub enum Violation {
     DenialTail(denial_tail::Over),
     /// The file has a table wider than it is allowed.
     TableWidth(table_width::Over),
+    /// The file names paths in code spans that the repo lacks.
+    RepoPaths(repo_paths::Over),
 }
 
 impl Violation {
@@ -301,6 +314,7 @@ impl Violation {
             Violation::PossessiveOwn(_) => Lint::PossessiveOwn,
             Violation::DenialTail(_) => Lint::DenialTail,
             Violation::TableWidth(_) => Lint::TableWidth,
+            Violation::RepoPaths(_) => Lint::RepoPaths,
         }
     }
 
@@ -320,6 +334,7 @@ impl Violation {
             Violation::PossessiveOwn(over) => possessive_own::marks(over),
             Violation::DenialTail(over) => denial_tail::marks(over),
             Violation::TableWidth(over) => table_width::marks(over),
+            Violation::RepoPaths(over) => repo_paths::marks(over),
         }
     }
 
@@ -341,6 +356,8 @@ impl Violation {
             Violation::PossessiveOwn(_) => Vec::new(),
             Violation::DenialTail(_) => Vec::new(),
             Violation::TableWidth(_) => Vec::new(),
+            // Which side is wrong, the text or the repo, is for a writer to say.
+            Violation::RepoPaths(_) => Vec::new(),
         }
     }
 
@@ -380,6 +397,7 @@ impl Violation {
             Violation::TableWidth(over) => {
                 table_width::retain(over, keep).map(Violation::TableWidth)
             }
+            Violation::RepoPaths(over) => repo_paths::retain(over, keep).map(Violation::RepoPaths),
         }
     }
 }
@@ -453,6 +471,7 @@ impl Finding {
             Violation::PossessiveOwn(over) => possessive_own::render(&self.path, over),
             Violation::DenialTail(over) => denial_tail::render(&self.path, over),
             Violation::TableWidth(over) => table_width::render(&self.path, over),
+            Violation::RepoPaths(over) => repo_paths::render(&self.path, over),
         }
     }
 
@@ -868,6 +887,11 @@ pub(crate) fn check_text<'a>(
             Lint::TableWidth => {
                 table_width::check(&document, lints.table_width.as_ref()).map(Violation::TableWidth)
             }
+            Lint::RepoPaths => {
+                let dir = glob::parent(relative);
+                repo_paths::check(&document, tree, dir, lints.repo_paths.as_ref())
+                    .map(Violation::RepoPaths)
+            }
         };
         findings.extend(violation.map(|violation| Finding {
             path: relative.to_string(),
@@ -1094,8 +1118,8 @@ mod tests {
     #[test]
     fn the_path_only_lints_fill_path() {
         use super::{
-            banned_chars, banned_phrases, denial_tail, not_at_all, possessive_own, verbs_no_nouns,
-            verbs_nothing,
+            banned_chars, banned_phrases, denial_tail, not_at_all, possessive_own, repo_paths,
+            verbs_no_nouns, verbs_nothing,
         };
         let path_only = |names: &[&str]| {
             assert_eq!(names, ["path"]);
@@ -1149,5 +1173,12 @@ mod tests {
             message: Some(message),
         };
         assert!(verbs_nothing::render("a.md", &over).contains(&filled));
+
+        let (message, filled) = path_only(repo_paths::PLACEHOLDERS);
+        let over = repo_paths::Over {
+            missing: Vec::new(),
+            message: Some(message),
+        };
+        assert!(repo_paths::render("a.md", &over).contains(&filled));
     }
 }

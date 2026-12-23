@@ -1,0 +1,10 @@
+ERROR: deslag detected a path the repository does not have!
+
+README.md names 1 path that the repository does not have.
+
+Fix the paths of README.md.
+
+The paths:
+  line 3: src/gone.rs does not exist; src/ does
+
+deslag: 1 of 1 files naming paths the repository lacks.

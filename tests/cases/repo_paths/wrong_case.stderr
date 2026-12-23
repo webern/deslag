@@ -1,0 +1,14 @@
+ERROR: deslag detected a path the repository does not have!
+
+docs/guide.md names 3 paths that the repository does not have.
+
+A reader follows a path in a code span, and an agent goes looking for the file. Each of these was renamed, moved, deleted or never written. Find out which: search the repository for the file name, and the git history for where the file went. Then fix the side that is wrong. Write the path the file has now, say what took its place, or restore the file.
+
+Do not take a path out of its code span, or cut it short, to get past this check.
+
+The paths:
+  line 3: src/Tag/origin.rs is in the wrong letter case; the repo spells it src/tag/origin.rs
+  line 3: src/Tag/ is in the wrong letter case; the repo spells it src/tag/
+  line 3: ../src/tag/Origin.rs is in the wrong letter case; the repo spells it ../src/tag/origin.rs
+
+deslag: 1 of 1 files naming paths the repository lacks.

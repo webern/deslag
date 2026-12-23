@@ -1,0 +1,4 @@
+schema_version = 2
+
+[md.lints.repo_paths]
+message = "Fix the paths of {path}."

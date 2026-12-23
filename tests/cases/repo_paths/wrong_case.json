@@ -1,0 +1,44 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "path": "docs/guide.md",
+      "lint": "repo_paths",
+      "report": "ERROR: deslag detected a path the repository does not have!\n\ndocs/guide.md names 3 paths that the repository does not have.\n\nA reader follows a path in a code span, and an agent goes looking for the file. Each of these was renamed, moved, deleted or never written. Find out which: search the repository for the file name, and the git history for where the file went. Then fix the side that is wrong. Write the path the file has now, say what took its place, or restore the file.\n\nDo not take a path out of its code span, or cut it short, to get past this check.\n\nThe paths:\n  line 3: src/Tag/origin.rs is in the wrong letter case; the repo spells it src/tag/origin.rs\n  line 3: src/Tag/ is in the wrong letter case; the repo spells it src/tag/\n  line 3: ../src/tag/Origin.rs is in the wrong letter case; the repo spells it ../src/tag/origin.rs",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 28,
+          "end": 47,
+          "line": 3,
+          "column": 20,
+          "end_line": 3,
+          "end_column": 39,
+          "note": "src/Tag/origin.rs is in the wrong letter case; the repo spells it src/tag/origin.rs"
+        },
+        {
+          "kind": "occurrence",
+          "start": 52,
+          "end": 62,
+          "line": 3,
+          "column": 44,
+          "end_line": 3,
+          "end_column": 54,
+          "note": "src/Tag/ is in the wrong letter case; the repo spells it src/tag/"
+        },
+        {
+          "kind": "occurrence",
+          "start": 80,
+          "end": 104,
+          "line": 3,
+          "column": 72,
+          "end_line": 3,
+          "end_column": 96,
+          "note": "../src/tag/Origin.rs is in the wrong letter case; the repo spells it ../src/tag/origin.rs"
+        }
+      ]
+    }
+  ]
+}

@@ -87,6 +87,10 @@ pub struct Lints {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(extend("since" = "next"))]
     pub table_width: Option<TableWidth>,
+    /// That a path in a code span is in the repo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(extend("since" = "next"))]
+    pub repo_paths: Option<RepoPaths>,
 }
 
 impl Lints {
@@ -105,6 +109,7 @@ impl Lints {
             Lint::PossessiveOwn => self.possessive_own.is_some(),
             Lint::DenialTail => self.denial_tail.is_some(),
             Lint::TableWidth => self.table_width.is_some(),
+            Lint::RepoPaths => self.repo_paths.is_some(),
         }
     }
 
@@ -123,6 +128,7 @@ impl Lints {
             Lint::PossessiveOwn => self.possessive_own = None,
             Lint::DenialTail => self.denial_tail = None,
             Lint::TableWidth => self.table_width = None,
+            Lint::RepoPaths => self.repo_paths = None,
         }
     }
 
@@ -147,7 +153,7 @@ impl Lints {
     /// would print as written. The refusal names the placeholders the lint takes. The same lists
     /// fill the reports, so the two cannot differ.
     fn unknown_placeholder(&self) -> Option<String> {
-        let messages: [(&str, Option<&String>, &[&str]); 12] = [
+        let messages: [(&str, Option<&String>, &[&str]); 13] = [
             (
                 "max_size_bytes",
                 self.max_size_bytes
@@ -215,6 +221,11 @@ impl Lints {
                 "table_width",
                 self.table_width.as_ref().and_then(|s| s.message.as_ref()),
                 lint::table_width::PLACEHOLDERS,
+            ),
+            (
+                "repo_paths",
+                self.repo_paths.as_ref().and_then(|s| s.message.as_ref()),
+                lint::repo_paths::PLACEHOLDERS,
             ),
         ];
         messages.into_iter().find_map(|(lint, message, names)| {
@@ -306,6 +317,7 @@ impl Merge for Lints {
         self.possessive_own.merge(&over.possessive_own);
         self.denial_tail.merge(&over.denial_tail);
         self.table_width.merge(&over.table_width);
+        self.repo_paths.merge(&over.repo_paths);
     }
 }
 
@@ -1043,6 +1055,27 @@ impl Merge for TableWidth {
     }
 }
 
+/// `lints.repo_paths`: a file fails when a code span in its prose names a file the repo lacks,
+/// in a directory that holds files of its kind.
+///
+/// The table turns the check on. It does not have a limit to set.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RepoPaths {
+    /// Replaces the advice in the report. `{path}` in it is replaced with the file's path.
+    #[serde(default)]
+    #[schemars(extend("since" = "next"))]
+    pub message: Option<String>,
+}
+
+impl Merge for RepoPaths {
+    fn merge(&mut self, over: &Self) {
+        if over.message.is_some() {
+            self.message.clone_from(&over.message);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde::Deserialize;
@@ -1051,7 +1084,7 @@ mod tests {
     use crate::lint;
 
     /// Every lint with a `message`, with the names it fills.
-    const LINTS: [(&str, &[&str]); 12] = [
+    const LINTS: [(&str, &[&str]); 13] = [
         ("max_size_bytes", lint::max_size_bytes::PLACEHOLDERS),
         ("max_emphasis", lint::max_emphasis::PLACEHOLDERS),
         ("repo_layout", lint::repo_layout::PLACEHOLDERS),
@@ -1064,6 +1097,7 @@ mod tests {
         ("possessive_own", lint::possessive_own::PLACEHOLDERS),
         ("denial_tail", lint::denial_tail::PLACEHOLDERS),
         ("table_width", lint::table_width::PLACEHOLDERS),
+        ("repo_paths", lint::repo_paths::PLACEHOLDERS),
     ];
 
     /// The settings of `lint` holding only `message`.

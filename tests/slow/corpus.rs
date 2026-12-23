@@ -25,6 +25,7 @@ use deslag::glob::Tree;
 use deslag::lint::banned_phrases::CATALOGUE;
 use deslag::lint::max_size_bytes;
 use deslag::lint::repo_layout::{self, Problem};
+use deslag::lint::repo_paths;
 use deslag::lint::{
     Lint, banned_chars, banned_phrases, denial_tail, density, max_emphasis, not_at_all,
     possessive_own, verbs_no_nouns, verbs_nothing,
@@ -790,6 +791,17 @@ fn the_corpus_locations_hold_what_they_point_at() {
 
     for fixture in corpus() {
         let text = String::from_utf8_lossy(&fixture.bytes);
+        // In an empty tree `repo_paths` is silent, so the paths it reads are checked in place of
+        // the findings it has not got.
+        for named in repo_paths::read(&Document::markdown(&text)) {
+            let context = format!("{} repo_paths", fixture.slug());
+            let held = held(&text, &named.location, &context);
+            assert!(
+                held.starts_with('`') && held.ends_with('`') && held.contains(&named.path),
+                "{context}: {held:?} for {named:?}"
+            );
+            located.push(Lint::RepoPaths);
+        }
         let findings = check_file(&config, &fixture.path, &fixture.bytes, &empty)
             .unwrap_or_else(|error| panic!("{}: {error}", fixture.path));
         for finding in &findings {
@@ -889,6 +901,15 @@ fn the_corpus_locations_hold_what_they_point_at() {
                                 && first.is_some_and(|mark| ",;-\u{2013}\u{2014}".contains(mark))
                                 && (lower.contains("not") || lower.contains("never")),
                             "{context}: {held:?} for {found:?}"
+                        );
+                    }
+                }
+                Violation::RepoPaths(over) => {
+                    for missing in &over.missing {
+                        let held = held(&missing.location);
+                        assert!(
+                            held.contains(&missing.path),
+                            "{context}: {held:?} for {missing:?}"
                         );
                     }
                 }

@@ -23,6 +23,9 @@ message = "{path} pads a possessive"
 [md.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[md.lints.repo_paths]
+message = "{path} names a missing path"
+
 [md.lints.table_width]
 message = "{path} has a wide table"
 
@@ -51,6 +54,9 @@ message = "{path} pads a possessive"
 
 [rust.lints.denial_tail]
 message = "{path} ends in a denial"
+
+[rust.lints.repo_paths]
+message = "{path} names a missing path"
 
 [rust.lints.table_width]
 message = "{path} has a wide table"
@@ -81,6 +87,9 @@ message = "{path} pads a possessive"
 [cpp.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[cpp.lints.repo_paths]
+message = "{path} names a missing path"
+
 [cpp.lints.table_width]
 message = "{path} has a wide table"
 
@@ -110,6 +119,9 @@ message = "{path} pads a possessive"
 [toml.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[toml.lints.repo_paths]
+message = "{path} names a missing path"
+
 [toml.lints.table_width]
 message = "{path} has a wide table"
 
@@ -138,6 +150,9 @@ message = "{path} pads a possessive"
 
 [make.lints.denial_tail]
 message = "{path} ends in a denial"
+
+[make.lints.repo_paths]
+message = "{path} names a missing path"
 
 [make.lints.table_width]
 message = "{path} has a wide table"
@@ -170,6 +185,9 @@ message = "{path} pads a possessive"
 
 [yaml.lints.denial_tail]
 message = "{path} ends in a denial"
+
+[yaml.lints.repo_paths]
+message = "{path} names a missing path"
 
 [yaml.lints.table_width]
 message = "{path} has a wide table"
@@ -204,6 +222,9 @@ message = "{path} pads a possessive"
 [python.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[python.lints.repo_paths]
+message = "{path} names a missing path"
+
 [python.lints.table_width]
 message = "{path} has a wide table"
 
@@ -237,6 +258,9 @@ message = "{path} pads a possessive"
 [go.lints.denial_tail]
 message = "{path} ends in a denial"
 
+[go.lints.repo_paths]
+message = "{path} names a missing path"
+
 [[go.overrides]]
 exclude = []
 globs = ["/tools/**"]
@@ -266,6 +290,9 @@ message = "{path} pads a possessive"
 
 [shell.lints.denial_tail]
 message = "{path} ends in a denial"
+
+[shell.lints.repo_paths]
+message = "{path} names a missing path"
 
 [[shell.overrides]]
 exclude = []

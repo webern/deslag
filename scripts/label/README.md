@@ -1054,6 +1054,6 @@ processes of their own, against a stand-in for `deslag-gold batches` that fails 
 at once.
 
 The assembler and the checks are tested in Rust, by `make test`, with no key: `tools/exam/tests/silver_build.rs`
-builds from made-up parts (`tests/common/silver_parts.rs` draws them with `draw --parts` over a fixture tree and
+builds from made-up parts (`tools/exam/tests/common/silver_parts.rs` draws them with `draw --parts` over a fixture tree and
 labels them as the pipeline does) and has a test for each refusal and each drop; `silver_batch.rs` holds a built
 batch to its layout, the checks, the audit and `silver standing`.

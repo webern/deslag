@@ -680,7 +680,8 @@ fn can_run(lint: Lint, surfaces: &[&str]) -> bool {
         | Lint::VerbsNothing
         | Lint::PossessiveOwn
         | Lint::DenialTail
-        | Lint::TableWidth => !surfaces.is_empty(),
+        | Lint::TableWidth
+        | Lint::RepoPaths => !surfaces.is_empty(),
     }
 }
 

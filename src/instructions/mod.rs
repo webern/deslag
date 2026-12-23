@@ -83,5 +83,6 @@ fn section(lint: Lint) -> &'static str {
         Lint::PossessiveOwn => include_str!("lints/possessive_own.md"),
         Lint::DenialTail => include_str!("lints/denial_tail.md"),
         Lint::TableWidth => include_str!("lints/table_width.md"),
+        Lint::RepoPaths => include_str!("lints/repo_paths.md"),
     }
 }

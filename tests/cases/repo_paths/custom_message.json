@@ -1,0 +1,24 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 1,
+  "findings": [
+    {
+      "path": "README.md",
+      "lint": "repo_paths",
+      "report": "ERROR: deslag detected a path the repository does not have!\n\nREADME.md names 1 path that the repository does not have.\n\nFix the paths of README.md.\n\nThe paths:\n  line 3: src/gone.rs does not exist; src/ does",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 32,
+          "end": 45,
+          "line": 3,
+          "column": 23,
+          "end_line": 3,
+          "end_column": 36,
+          "note": "src/gone.rs does not exist; src/ does"
+        }
+      ]
+    }
+  ]
+}

@@ -54,7 +54,7 @@ pub(super) struct AllowFile {
     path: String,
     /// The lint to exempt the sentence, line or paragraph from, one of `banned_chars`,
     /// `banned_phrases`, `verbs_no_nouns`, `not_at_all`, `verbs_nothing`, `possessive_own`,
-    /// `denial_tail` and `density`. One entry names one lint.
+    /// `denial_tail`, `density` and `repo_paths`. One entry names one lint.
     #[schemars(schema_with = "lint_schema")]
     #[schemars(extend("since" = "0.0.3"))]
     lint: String,
@@ -117,7 +117,8 @@ fn takes(lint: Lint) -> Result<(), &'static str> {
         | Lint::VerbsNothing
         | Lint::PossessiveOwn
         | Lint::DenialTail
-        | Lint::Density => Ok(()),
+        | Lint::Density
+        | Lint::RepoPaths => Ok(()),
         Lint::MaxSizeBytes => Err(
             "its finding is the whole file. Set the budget in an override of the file: \
              `lints.max_size_bytes.value`, or turn it off there with `off`",
@@ -147,7 +148,8 @@ fn takes_line(lint: Lint) -> Result<(), &'static str> {
         | Lint::NotAtAll
         | Lint::VerbsNothing
         | Lint::PossessiveOwn
-        | Lint::DenialTail => Err("its findings are in sentences. Name the sentence with `quote`"),
+        | Lint::DenialTail
+        | Lint::RepoPaths => Err("its findings are in sentences. Name the sentence with `quote`"),
         Lint::Density => {
             Err("its findings are paragraphs and list items. Name the block with `quote`")
         }
@@ -753,7 +755,7 @@ mod tests {
             said.contains("\"banned_char\", which is no lint")
                 && said.contains(
                     "`banned_chars`, `banned_phrases`, `density`, `verbs_no_nouns`, \
-                         `not_at_all`, `verbs_nothing`, `possessive_own` or `denial_tail`"
+                         `not_at_all`, `verbs_nothing`, `possessive_own`, `denial_tail` or `repo_paths`"
                 ),
             "{said}"
         );
@@ -939,7 +941,8 @@ mod tests {
                 "not_at_all",
                 "verbs_nothing",
                 "possessive_own",
-                "denial_tail"
+                "denial_tail",
+                "repo_paths",
             ])
         );
     }

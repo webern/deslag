@@ -53,7 +53,6 @@ it, and is not a squash. A GitHub squash-merge, whose subject ends in "(#N)", is
 every commit of pull request N carries such a mark; `harvest`, `recheck` and `describe` ask
 GitHub, with gh. A bot's commit rules out every label. Files in vendored or test-fixture
 directories, and boilerplate such as licences and codes of conduct, are left out.
-docs/design/corpus.md section 3 is the design of these rules.
 """
 
 from __future__ import annotations

@@ -18,23 +18,31 @@
 //! A first line naming the root, unindented, one word and ending in `/`, is not an entry. A blank
 //! line is skipped. Every entry's path starts in the first entry's column and every `<-` sits in
 //! the first entry's column. A path is relative to the directory of the file, and one ending in `/`
-//! must be a directory. Paths are looked up on disk, so a path git ignores, such as a build
-//! directory, passes only where it has been built.
+//! must be a directory. Paths are looked up in the [`Tree`] of the run's walk, spelled exactly:
+//!
+//! - A path in the wrong letter case fails, on a disk that folds case too.
+//! - A path the ignore rules cover, such as a build directory, passes whether or not it has been
+//!   built.
+//! - A directory that is empty, or holds only ignored files, is missing.
+//! - A symbolic link passes when it leads somewhere.
+//! - A submodule, and a path in one, passes whether or not it is checked out.
+//! - A path that leaves the root passes, since the walk does not look there.
+//!
+//! The doc of [`Tree`] lists where two checkouts of one commit can still differ.
 //!
 //! A file fails when it does not have such a section or block, when it lists too few or too many
 //! entries, when a line is too wide, trailing whitespace aside, or out of format ([`Malformed`]),
-//! or when a listed path does not exist. The report lists every problem with its line. The limits'
-//! defaults are the `DEFAULT_` constants of [`RepoLayout`].
+//! or when a listed path does not exist as it is spelled. The report lists every problem with its
+//! line. The limits' defaults are the `DEFAULT_` constants of [`RepoLayout`].
 //!
 //! [`read`] needs only the document: it finds the section and reads the layout, so it runs on any
 //! Markdown, the corpus included, under a few real headings; `core/rt-agents.md` must read with no
-//! malformed line. [`check`] adds what needs the settings and the disk: the limits, the width and
+//! malformed line. [`check`] adds what needs the settings and the tree: the limits, the width and
 //! the paths.
-
-use std::path::Path;
 
 use crate::config::RepoLayout;
 use crate::document::{BlockKind, Body, Document, Gathered, Location, PieceKind};
+use crate::glob::{Answer, Tree, Unlisted, written_from};
 use crate::lint::{Keep, Mark, MarkKind};
 
 /// The line every report opens with.
@@ -105,6 +113,15 @@ pub enum Problem {
         location: Location,
         /// The path as listed.
         path: String,
+    },
+    /// An entry's path exists with its letters in another case.
+    WrongCase {
+        /// The entry's line.
+        location: Location,
+        /// The path as listed.
+        path: String,
+        /// The path as the layout must list it.
+        spelled: String,
     },
     /// An entry's path ends in `/` and is not a directory.
     NotDirectory {
@@ -205,10 +222,15 @@ pub fn read(document: &Document<'_>, heading: &str) -> Result<Layout, Problem> {
     })
 }
 
-/// Checks one file, read into `document`, which sits in `dir`. A file with no settings is not
-/// checked, and nor is one whose limits contradict each other, which
-/// [`check_file`](crate::check_file) refuses before any lint runs.
-pub fn check(document: &Document<'_>, dir: &Path, settings: Option<&RepoLayout>) -> Option<Over> {
+/// Checks one file, read into `document`, which sits in `dir`, a directory of `tree` relative to the
+/// root. A file with no settings is not checked, and nor is one whose limits contradict each other,
+/// which [`check_file`](crate::check_file) refuses before any lint runs.
+pub fn check(
+    document: &Document<'_>,
+    tree: &Tree,
+    dir: &str,
+    settings: Option<&RepoLayout>,
+) -> Option<Over> {
     let settings = settings?;
     let heading = settings.heading();
     let (min_entries, max_entries) = settings.limits().ok()?;
@@ -230,7 +252,12 @@ pub fn check(document: &Document<'_>, dir: &Path, settings: Option<&RepoLayout>)
                     malformed,
                 }
             }));
-            problems.extend(layout.entries.iter().filter_map(|entry| entry.find(dir)));
+            problems.extend(
+                layout
+                    .entries
+                    .iter()
+                    .filter_map(|entry| entry.find(tree, dir)),
+            );
             if !(min_entries..=max_entries).contains(&entries) {
                 problems.push(Problem::Count {
                     entries,
@@ -305,27 +332,25 @@ pub fn render(path: &str, over: &Over) -> String {
 }
 
 impl Entry {
-    /// What is wrong with this entry's path on disk, where the paths are relative to `dir`.
-    fn find(&self, dir: &Path) -> Option<Problem> {
-        let path = self.path.as_ref()?;
-        let (name, directory) = match path.strip_suffix('/') {
-            Some(name) => (name, true),
-            None => (path.as_str(), false),
-        };
-        let on_disk = dir.join(name);
-        if !on_disk.exists() {
-            return Some(Problem::Missing {
-                location: self.location,
-                path: path.clone(),
-            });
+    /// What is wrong with this entry's path in `tree`, where the paths are relative to `dir`.
+    fn find(&self, tree: &Tree, dir: &str) -> Option<Problem> {
+        let path = self.path.clone()?;
+        let location = self.location;
+        let slash = if path.ends_with('/') { "/" } else { "" };
+        match tree.lookup(dir, &path) {
+            Answer::Missing => Some(Problem::Missing { location, path }),
+            Answer::WrongCase { spelled } => Some(Problem::WrongCase {
+                location,
+                path,
+                spelled: format!("{}{slash}", written_from(dir, &spelled)),
+            }),
+            Answer::File | Answer::Unlisted(Unlisted::Link { directory: false })
+                if !slash.is_empty() =>
+            {
+                Some(Problem::NotDirectory { location, path })
+            }
+            Answer::File | Answer::Directory | Answer::Unlisted(_) | Answer::Outside => None,
         }
-        if directory && !on_disk.is_dir() {
-            return Some(Problem::NotDirectory {
-                location: self.location,
-                path: path.clone(),
-            });
-        }
-        None
     }
 }
 
@@ -338,6 +363,7 @@ impl Problem {
             | Problem::Wide { location, .. }
             | Problem::Format { location, .. }
             | Problem::Missing { location, .. }
+            | Problem::WrongCase { location, .. }
             | Problem::NotDirectory { location, .. } => Some(location.line),
         }
     }
@@ -354,6 +380,7 @@ impl Problem {
             Problem::Wide { location, .. }
             | Problem::Format { location, .. }
             | Problem::Missing { location, .. }
+            | Problem::WrongCase { location, .. }
             | Problem::NotDirectory { location, .. } => Some((MarkKind::Occurrence, location)),
         }
     }
@@ -377,6 +404,9 @@ impl Problem {
             ),
             Problem::Format { malformed, .. } => malformed.describe(),
             Problem::Missing { path, .. } => format!("{path} does not exist"),
+            Problem::WrongCase { path, spelled, .. } => {
+                format!("{path} is in the wrong letter case; the repo spells it {spelled}")
+            }
             Problem::NotDirectory { path, .. } => {
                 format!("{path} ends in / but is not a directory")
             }
@@ -468,7 +498,8 @@ fn default_advice(path: &str, heading: &str, range: &str, max_width: u64) -> Str
          The first line naming the root is optional. Every path starts in one column, every \
          `{ARROW}` sits in one column, every entry has a description, and every entry is one line, \
          no wider than {max_width} characters; a description does not continue on the next line. \
-         Paths must exist, and one ending in `/` must be a directory.\n\
+         Paths must exist and match the repo's letter case, and one ending in `/` must be a \
+         directory. An empty directory, or one whose files are all ignored, counts as missing.\n\
          \n\
          Do not change the limits or the heading to get past this check. Only a human can tell \
          you to do that, and I am a linter, not a human."

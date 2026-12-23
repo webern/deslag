@@ -15,6 +15,7 @@ use common::git::{commit, git, hermetic};
 use common::{Repo, code, stderr, stdout};
 use deslag::change::{File, Hunk, Status, parse};
 use deslag::document::Location;
+use deslag::glob::walk;
 use deslag::lint::{Keep, MarkKind};
 use deslag::{Config, check_file, check_repo};
 use serde_json::Value;
@@ -1215,7 +1216,8 @@ repo/
 ";
     repo.write("a.md", text);
     let config = Config::load(repo.root(), None).expect("a config");
-    let findings = check_file(&config, "a.md", text.as_bytes(), repo.root()).expect("findings");
+    let tree = walk(repo.root()).expect("a tree");
+    let findings = check_file(&config, "a.md", text.as_bytes(), &tree).expect("findings");
     assert_eq!(findings.len(), 6, "every lint fails the file");
     // The whole-tree report holds each finding whole.
     assert_eq!(

@@ -7,6 +7,7 @@ use common::Repo;
 use deslag::Document;
 use deslag::config::RepoLayout;
 use deslag::document::Location;
+use deslag::glob::{Tree, walk};
 use deslag::lint::repo_layout::{Entry, Layout, Malformed, Problem, check, read, render};
 
 fn settings(min_entries: Option<u64>, max_entries: Option<u64>) -> RepoLayout {
@@ -31,9 +32,14 @@ fn tree() -> Repo {
     repo
 }
 
+/// What a run's walk finds in `repo`.
+fn walked(repo: &Repo) -> Tree {
+    walk(repo.root()).expect("a readable repo")
+}
+
 /// The problems `check` finds in `text`, a file at the root of `repo`.
 fn problems(repo: &Repo, text: &str, settings: &RepoLayout) -> Vec<Problem> {
-    check(&Document::markdown(text), repo.root(), Some(settings))
+    check(&Document::markdown(text), &walked(repo), "", Some(settings))
         .map(|over| over.problems)
         .unwrap_or_default()
 }
@@ -128,7 +134,7 @@ fn the_table_alone_turns_the_check_on() {
         problems(&repo, "# Title\n", &RepoLayout::default()),
         vec![Problem::NoSection]
     );
-    assert!(check(&Document::markdown("# Title\n"), repo.root(), None).is_none());
+    assert!(check(&Document::markdown("# Title\n"), &walked(&repo), "", None).is_none());
 }
 
 #[test]
@@ -394,6 +400,24 @@ fn listed_paths_must_exist() {
     );
 }
 
+/// The walk does not list a link, and a link to a file still is not a directory. A path that leaves
+/// the root is not the tree's to judge.
+#[cfg(unix)]
+#[test]
+fn a_link_and_a_path_outside_the_root_pass() {
+    let repo = tree();
+    std::os::unix::fs::symlink("Makefile", repo.root().join("GNUmakefile")).expect("a link");
+    std::os::unix::fs::symlink("src", repo.root().join("lib")).expect("a link");
+    let text = "## Repository layout\n\n```\n  GNUmakefile   <- a\n  lib/          <- b\n  GNUmakefile/  <- c\n  ../elsewhere  <- d\n```\n";
+    assert_eq!(
+        problems(&repo, text, &loose()),
+        vec![Problem::NotDirectory {
+            location: row(text, 6),
+            path: "GNUmakefile/".to_string()
+        }]
+    );
+}
+
 #[test]
 fn the_example_in_the_advice_passes() {
     let repo = tree();
@@ -401,14 +425,24 @@ fn the_example_in_the_advice_passes() {
         heading: Some("Where things are".to_string()),
         ..loose()
     };
-    let over = check(&Document::markdown("# A\n"), repo.root(), Some(&settings))
-        .expect("a file with no section");
+    let over = check(
+        &Document::markdown("# A\n"),
+        &walked(&repo),
+        "",
+        Some(&settings),
+    )
+    .expect("a file with no section");
 
     // Read as Markdown, the report holds the example under the heading.
     let report = render("AGENTS.md", &over);
 
     assert_eq!(
-        check(&Document::markdown(&report), repo.root(), Some(&settings)),
+        check(
+            &Document::markdown(&report),
+            &walked(&repo),
+            "",
+            Some(&settings)
+        ),
         None,
         "report: {report}"
     );

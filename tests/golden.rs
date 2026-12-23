@@ -14,9 +14,9 @@
 //! lint is right about the corpus is for `tests/slow/corpus.rs` to say. The one verdict here is
 //! that the corpus holds fixtures on both sides of every lint.
 //!
-//! Each fixture is linted alone in an empty directory, so a lint that looks at the disk does not
-//! find its files there. `repo_layout` fails every fixture that has the section, since none of the
-//! paths it lists exist. It fails one without the section in any directory, and the set leaves it
+//! Each fixture is linted alone with an empty tree, so a lint that asks the repo about a path does
+//! not find it there. `repo_layout` fails every fixture that has the section, since none of the
+//! paths it lists exist. It fails one without the section in any repo, and the set leaves it
 //! out.
 //!
 //! `make fix-golden` rewrites the files from what the lints find now; read the diff before
@@ -33,6 +33,7 @@ use std::path::Path;
 use common::corpus::{CATEGORIES, corpus};
 use common::fixture::Fixture;
 use deslag::document::{Document, Token, TokenKind};
+use deslag::glob::Tree;
 use deslag::lint::density;
 use deslag::lint::max_size_bytes;
 use deslag::lint::repo_layout::Problem;
@@ -212,11 +213,11 @@ fn every_lint_finds_what_its_golden_file_says() {
         );
     }
 
-    let empty = tempfile::tempdir().expect("a temp directory");
+    let empty = Tree::default();
     let fixtures = corpus();
     let mut found: BTreeMap<Lint, Vec<(&Fixture, String)>> = BTreeMap::new();
     for fixture in fixtures {
-        let findings = check_file(&config, &fixture.path, &fixture.bytes, empty.path())
+        let findings = check_file(&config, &fixture.path, &fixture.bytes, &empty)
             .unwrap_or_else(|error| panic!("{}: {error}", fixture.path));
         for finding in &findings {
             if let Some(record) = record_of(&finding.violation) {

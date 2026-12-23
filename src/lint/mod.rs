@@ -21,7 +21,6 @@ pub mod verbs_no_nouns;
 pub mod verbs_nothing;
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
 use std::fmt;
 use std::path::Path;
 use std::sync::LazyLock;
@@ -35,7 +34,7 @@ use crate::change::{self, Change};
 use crate::config::paths::SINCE;
 use crate::config::{Allow, Config, Lints, Section};
 use crate::document::{Document, Edit, Location, Need};
-use crate::glob::{self, RepoFile, Skipped, Walked};
+use crate::glob::{self, RepoFile, Skipped, Tree};
 use crate::version::Version;
 
 pub use allow::Exemption;
@@ -713,27 +712,19 @@ pub fn check_repo(root: &Path, config: &Config, change: Option<&Change>) -> Resu
         ..Report::default()
     };
 
-    let Walked {
-        files: walked,
-        skipped,
-    } = glob::walk(root)?;
-    report.skipped = skipped;
-    let known: BTreeSet<String> = match config.has_allow() {
-        true => walked.iter().map(|file| file.relative.clone()).collect(),
-        false => BTreeSet::new(),
-    };
+    let tree = glob::walk(root)?;
     let mut exemptions = Vec::new();
-    for (file, section) in select(walked, config)? {
+    for (file, section) in select(&tree, config)? {
         report.scanned.push(file.relative.clone());
 
-        let contents = read(&file)?;
-        let dir = file.absolute.parent().unwrap_or(root);
+        let contents = read(file)?;
         let text = decode(&contents);
-        let checked = check_text(config, section, &file.relative, &contents, &text, dir)?;
+        let checked = check_text(config, section, &file.relative, &contents, &text, &tree)?;
         report.findings.extend(checked.findings);
         exemptions.extend(checked.exemptions);
     }
-    report.exemptions = allow::settle(config, &known, exemptions);
+    report.exemptions = allow::settle(config, &tree, exemptions);
+    report.skipped = tree.skipped;
     if let Some(change) = change {
         allow::mark_added(root, config, change, &mut report.exemptions)?;
     }
@@ -741,19 +732,14 @@ pub fn check_repo(root: &Path, config: &Config, change: Option<&Change>) -> Resu
     Ok(report)
 }
 
-/// Every file under `root` that the config selects, each with the section that selects it: the
-/// files [`check_repo`] checks, and so the only ones a fix may touch.
-pub(crate) fn selected<'c>(
-    root: &Path,
+/// The files of `tree` that the config selects, each with the section that selects it: the files
+/// [`check_repo`] checks, and so the only ones a fix may touch.
+pub(crate) fn select<'t, 'c>(
+    tree: &'t Tree,
     config: &'c Config,
-) -> Result<Vec<(RepoFile, &'c Section)>, Error> {
-    select(glob::walk(root)?.files, config)
-}
-
-/// The `files` that the config selects, each with the section that selects it.
-fn select(files: Vec<RepoFile>, config: &Config) -> Result<Vec<(RepoFile, &Section)>, Error> {
-    files
-        .into_iter()
+) -> Result<Vec<(&'t RepoFile, &'c Section)>, Error> {
+    tree.files
+        .iter()
         .filter_map(|file| match config.sole_section_for(&file.relative) {
             Ok(Some(section)) => Some(Ok((file, section))),
             Ok(None) => None,
@@ -788,9 +774,10 @@ pub(crate) fn decode(bytes: &[u8]) -> Cow<'_, str> {
 }
 
 /// Runs every lint over one file: `relative` is its path from the repo root, `contents` its bytes
-/// and `dir` the directory it is in, which a lint that looks at the disk reads. The findings are in
-/// the order the lints run. A path no section selects is read by the section for its extension,
-/// such as `[rust]` for `.rs`, and else as `[md]` reads a file.
+/// and `tree` the repo it is in, which a lint that checks a path asks. A caller with no repo passes
+/// [`Tree::default`], which is empty. The findings are in the order the lints run. A path no
+/// section selects is read by the section for its extension, such as `[rust]` for `.rs`, and else as
+/// `[md]` reads a file.
 ///
 /// The `allow` entries of that section that name `relative` are applied, so the findings they
 /// exempt are not returned, whether or not the section selects the file. An entry that does not
@@ -799,11 +786,11 @@ pub fn check_file(
     config: &Config,
     relative: &str,
     contents: &[u8],
-    dir: &Path,
+    tree: &Tree,
 ) -> Result<Vec<Finding>, Error> {
     let text = decode(contents);
     let section = config.section_to_read(relative)?;
-    Ok(check_text(config, section, relative, contents, &text, dir)?.findings)
+    Ok(check_text(config, section, relative, contents, &text, tree)?.findings)
 }
 
 /// What running the lints over one file came to.
@@ -828,7 +815,7 @@ pub(crate) fn check_text<'a>(
     relative: &str,
     contents: &[u8],
     text: &'a str,
-    dir: &Path,
+    tree: &Tree,
 ) -> Result<Checked<'a>, Error> {
     let lints = section.lints_for(relative);
     let contradiction = lints.contradiction().or_else(|| {
@@ -854,8 +841,11 @@ pub(crate) fn check_text<'a>(
             }
             Lint::MaxEmphasis => max_emphasis::check(&document, lints.max_emphasis.as_ref())
                 .map(Violation::MaxEmphasis),
-            Lint::RepoLayout => repo_layout::check(&document, dir, lints.repo_layout.as_ref())
-                .map(Violation::RepoLayout),
+            Lint::RepoLayout => {
+                let dir = glob::parent(relative);
+                repo_layout::check(&document, tree, dir, lints.repo_layout.as_ref())
+                    .map(Violation::RepoLayout)
+            }
             Lint::BannedChars => banned_chars::check(&document, lints.banned_chars.as_ref())
                 .map(Violation::BannedChars),
             Lint::BannedPhrases => banned_phrases::check(&document, lints.banned_phrases.as_ref())

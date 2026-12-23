@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 use crate::Error;
 use crate::config::{Allow, Config, Section};
 use crate::document::{Document, Edit, Refusal};
-use crate::glob::{self, RepoFile};
+use crate::glob::{self, RepoFile, Tree};
 use crate::lint::{self, Mark, allow, on_lines};
 
 /// What fix did, or would do, to one file.
@@ -123,15 +123,15 @@ pub fn fix(
     dry_run: bool,
 ) -> Result<Vec<FileFix>, Error> {
     let label = allow::label(root, config);
+    let tree = glob::walk(root)?;
     let mut fixes = Vec::new();
-    for (file, section) in chosen(root, config, paths)? {
-        let dir = file.absolute.parent().unwrap_or(root);
-        let outcome = match String::from_utf8(lint::read(&file)?) {
-            Ok(text) => passes(config, &label, section, &file.relative, text, dir)?,
+    for (file, section) in chosen(root, &tree, config, paths)? {
+        let outcome = match String::from_utf8(lint::read(file)?) {
+            Ok(text) => passes(config, &label, section, &file.relative, text, &tree)?,
             // Read as `check` reads it, the file is reported only when fix would edit it.
             Err(error) => {
                 let text = lint::decode(error.as_bytes()).into_owned();
-                match passes(config, &label, section, &file.relative, text, dir)? {
+                match passes(config, &label, section, &file.relative, text, &tree)? {
                     Outcome::Read { fixed, .. } if fixed.is_empty() => continue,
                     _ => Outcome::NotUtf8,
                 }
@@ -157,7 +157,7 @@ pub fn fix(
     Ok(fixes
         .into_iter()
         .map(|(file, outcome)| FileFix {
-            path: file.relative,
+            path: file.relative.clone(),
             outcome,
         })
         .collect())
@@ -217,15 +217,16 @@ impl FileFix {
     }
 }
 
-/// The files to fix, each with the section that selects it: each that `paths` names, or, when it
-/// does not name a path, every file the config selects. A path to a file that `deslag check` would
-/// not check is an error.
-fn chosen<'c>(
+/// The files of `tree` to fix, each with the section that selects it: each that `paths` names, or,
+/// when it does not name a path, every file the config selects. A path to a file that
+/// `deslag check` would not check is an error.
+fn chosen<'t, 'c>(
     root: &Path,
+    tree: &'t Tree,
     config: &'c Config,
     paths: &[PathBuf],
-) -> Result<Vec<(RepoFile, &'c Section)>, Error> {
-    let selected = lint::selected(root, config)?;
+) -> Result<Vec<(&'t RepoFile, &'c Section)>, Error> {
+    let selected = lint::select(tree, config)?;
     if paths.is_empty() {
         return Ok(selected);
     }
@@ -255,22 +256,22 @@ fn chosen<'c>(
                 },
             ));
         };
-        chosen.push(selected[index].clone());
+        chosen.push(selected[index]);
     }
     chosen.sort_by(|(left, _), (right, _)| left.relative.cmp(&right.relative));
     chosen.dedup_by(|(left, _), (right, _)| left.relative == right.relative);
     Ok(chosen)
 }
 
-/// Fixes `text`, the contents of the file at `relative` in `dir`, in passes until one does not make
-/// an edit. `label` is the config's path, as a report names it.
+/// Fixes `text`, the contents of the file at `relative` in `tree`, in passes until one does not
+/// make an edit. `label` is the config's path, as a report names it.
 fn passes(
     config: &Config,
     label: &str,
     section: &Section,
     relative: &str,
     mut text: String,
-    dir: &Path,
+    tree: &Tree,
 ) -> Result<Outcome, Error> {
     let unsettled = |problem: String| Error::Fix {
         path: relative.to_string(),
@@ -281,7 +282,7 @@ fn passes(
     for pass in 0.. {
         let lint::Checked {
             document, findings, ..
-        } = lint::check_text(config, section, relative, text.as_bytes(), &text, dir)?;
+        } = lint::check_text(config, section, relative, text.as_bytes(), &text, tree)?;
         let held = held(&document, section.allow_for(relative));
         let places: Vec<(Mark, Result<Edit, Unfixed>)> = findings
             .iter()
@@ -384,10 +385,11 @@ fn grouped<'m, K: PartialEq>(items: impl Iterator<Item = (&'m Mark, K)>) -> Vec<
 
 #[cfg(test)]
 mod tests {
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
 
     use super::{Outcome, Unfixed, passes};
     use crate::config::{Config, ConfigSource};
+    use crate::glob::Tree;
 
     /// An edit of another lint inside a sentence an entry quotes is left, naming the entry, and the
     /// rest of the file is fixed. A second run finds the sentence as it was, and does not edit it.
@@ -426,7 +428,7 @@ mod tests {
             section,
             "a.md",
             text,
-            Path::new("."),
+            &Tree::default(),
         )
         .expect("fix runs")
         else {
@@ -447,7 +449,7 @@ mod tests {
             section,
             "a.md",
             after,
-            Path::new("."),
+            &Tree::default(),
         )
         .expect("fix runs")
         else {
@@ -485,7 +487,7 @@ mod tests {
             section,
             "a.md",
             text,
-            Path::new("."),
+            &Tree::default(),
         )
         .expect("fix runs")
         else {

@@ -10,6 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use deslag::glob::Tree;
 use deslag::{Config, Lint, check_file};
 use serde::Serialize;
 
@@ -149,7 +150,7 @@ pub fn lints(
             .map(|doc| {
                 let bytes = std::fs::read(corpus.root.join(&doc.path))
                     .map_err(|error| Problem(format!("{}: {error}", doc.path)))?;
-                let findings = check_file(config, &doc.source_path, &bytes, &corpus.root)
+                let findings = check_file(config, &doc.source_path, &bytes, &Tree::default())
                     .map_err(|error| Problem(format!("{}: {error}", doc.path)))?;
                 Ok(findings
                     .iter()

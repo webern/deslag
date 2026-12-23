@@ -1,0 +1,71 @@
+{
+  "format_version": 1,
+  "deslag_version": "[VERSION]",
+  "files_scanned": 3,
+  "findings": [
+    {
+      "path": "AGENTS.md",
+      "lint": "repo_layout",
+      "report": "ERROR: deslag detected a broken repository layout!\n\nAGENTS.md has 3 problems in its \"Repository layout\" section.\n\nThe \"Repository layout\" section is where an agent new to this repo learns its way around, so it must be short and true. Under the heading, put one code block listing between 1 and 15 of the files and directories that matter most, with paths relative to the directory AGENTS.md is in, like this:\n\n## Repository layout\n\n```\nrepo/\n  Makefile   <- every build, test and check\n  src/       <- the source\n  docs/      <- the design docs\n```\n\nThe first line naming the root is optional. Every path starts in one column, every `<-` sits in one column, every entry has a description, and every entry is one line, no wider than 100 characters; a description does not continue on the next line. Paths must exist and match the repo's letter case, and one ending in `/` must be a directory. An empty directory, or one whose files are all ignored, does not count, since git does not hold it.\n\nDo not change the limits or the heading to get past this check. Only a human can tell you to do that, and I am a linter, not a human.\n\nThe problems:\n  line 9: makefile is in the wrong letter case; the repo spells it Makefile\n  line 10: SRC/ is in the wrong letter case; the repo spells it src/\n  line 11: src/Lib.rs is in the wrong letter case; the repo spells it src/lib.rs",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 129,
+          "end": 166,
+          "line": 9,
+          "column": 1,
+          "end_line": 9,
+          "end_column": 38,
+          "note": "makefile is in the wrong letter case; the repo spells it Makefile"
+        },
+        {
+          "kind": "occurrence",
+          "start": 167,
+          "end": 194,
+          "line": 10,
+          "column": 1,
+          "end_line": 10,
+          "end_column": 28,
+          "note": "SRC/ is in the wrong letter case; the repo spells it src/"
+        },
+        {
+          "kind": "occurrence",
+          "start": 195,
+          "end": 223,
+          "line": 11,
+          "column": 1,
+          "end_line": 11,
+          "end_column": 29,
+          "note": "src/Lib.rs is in the wrong letter case; the repo spells it src/lib.rs"
+        }
+      ]
+    },
+    {
+      "path": "src/AGENTS.md",
+      "lint": "repo_layout",
+      "report": "ERROR: deslag detected a broken repository layout!\n\nsrc/AGENTS.md has 2 problems in its \"Repository layout\" section.\n\nThe \"Repository layout\" section is where an agent new to this repo learns its way around, so it must be short and true. Under the heading, put one code block listing between 1 and 15 of the files and directories that matter most, with paths relative to the directory src/AGENTS.md is in, like this:\n\n## Repository layout\n\n```\nrepo/\n  Makefile   <- every build, test and check\n  src/       <- the source\n  docs/      <- the design docs\n```\n\nThe first line naming the root is optional. Every path starts in one column, every `<-` sits in one column, every entry has a description, and every entry is one line, no wider than 100 characters; a description does not continue on the next line. Paths must exist and match the repo's letter case, and one ending in `/` must be a directory. An empty directory, or one whose files are all ignored, does not count, since git does not hold it.\n\nDo not change the limits or the heading to get past this check. Only a human can tell you to do that, and I am a linter, not a human.\n\nThe problems:\n  line 9: LIB.rs is in the wrong letter case; the repo spells it lib.rs\n  line 10: ../Docs/design.md is in the wrong letter case; the repo spells it ../docs/design.md",
+      "marks": [
+        {
+          "kind": "occurrence",
+          "start": 108,
+          "end": 143,
+          "line": 9,
+          "column": 1,
+          "end_line": 9,
+          "end_column": 36,
+          "note": "LIB.rs is in the wrong letter case; the repo spells it lib.rs"
+        },
+        {
+          "kind": "occurrence",
+          "start": 144,
+          "end": 178,
+          "line": 10,
+          "column": 1,
+          "end_line": 10,
+          "end_column": 35,
+          "note": "../Docs/design.md is in the wrong letter case; the repo spells it ../docs/design.md"
+        }
+      ]
+    }
+  ]
+}

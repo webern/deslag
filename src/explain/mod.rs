@@ -31,7 +31,7 @@ pub fn explain(root: &Path, config: &Config, paths: &[PathBuf]) -> Result<String
         source,
     })?;
     let config_path = config.path().strip_prefix(root).unwrap_or(config.path());
-    let walked = glob::walk(&canonical)?.files;
+    let tree = glob::walk(&canonical)?;
 
     let blocks = paths
         .iter()
@@ -40,9 +40,7 @@ pub fn explain(root: &Path, config: &Config, paths: &[PathBuf]) -> Result<String
                 path: path.display().to_string(),
                 problem,
             })?;
-            let skipped = walked
-                .binary_search_by(|found| found.relative.cmp(&file.relative))
-                .is_err();
+            let skipped = !tree.has_file(&file.relative);
             block(config, config_path, &file, skipped)
         })
         .collect::<Result<Vec<_>, Error>>()?;

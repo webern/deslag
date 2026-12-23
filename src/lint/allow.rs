@@ -38,7 +38,7 @@
 //! Only a human writes an entry. A report of a failed entry says that an agent may delete one,
 //! which only tightens the check, and never writes or changes one.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::ops::Range;
 use std::path::{Component, Path};
 
@@ -50,6 +50,7 @@ use crate::change::Change;
 use crate::config::allow::invisible;
 use crate::config::{Allow, Config, Names};
 use crate::document::{Document, Location, PointKind, Sentence};
+use crate::glob::Tree;
 use crate::lint::{Finding, Keep, Lint, MarkKind, QUOTE_CHARS, Violation, density, on_lines};
 
 /// The line every report of a failed entry opens with.
@@ -913,12 +914,8 @@ pub(crate) fn apply(
 
 /// The exemptions of the whole config, in its order: each entry's outcome from `done`, which holds
 /// those [`apply`] came to for the files the run read, and a failure for each entry whose file it
-/// did not. `walked` is every path the run's walk found.
-pub(crate) fn settle(
-    config: &Config,
-    walked: &BTreeSet<String>,
-    done: Vec<Exemption>,
-) -> Vec<Exemption> {
+/// did not. `tree` is what the run's walk found.
+pub(crate) fn settle(config: &Config, tree: &Tree, done: Vec<Exemption>) -> Vec<Exemption> {
     let mut done: HashMap<(&str, usize), Exemption> = done
         .into_iter()
         .map(|exemption| {
@@ -932,7 +929,7 @@ pub(crate) fn settle(
             let exemption = done
                 .remove(&(allow.section, allow.index))
                 .unwrap_or_else(|| {
-                    if !walked.contains(&allow.path) {
+                    if !tree.has_file(&allow.path) {
                         return Exemption::new(allow, Status::NoSuchFile, Vec::new());
                     }
                     // Two sections selecting the file is an error the run reports on its own.

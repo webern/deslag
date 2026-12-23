@@ -1,8 +1,8 @@
 //! Selecting files in a repo: walking the tree, and the glob patterns the config uses.
 //!
-//! Nothing here knows about Markdown or any other file type. A caller walks the tree once with
-//! [`walk`] and filters what it gets back with [`Pattern`]s, so a future linter for another kind
-//! of file reuses both.
+//! Nothing here knows about Markdown or any other file type. A caller walks the repo once with
+//! [`walk`] and filters the files it gets back with [`Pattern`]s, so a future linter for another
+//! kind of file reuses both. The [`Tree`] it gets back also answers whether a path is in the repo.
 //!
 //! A [`Globs`] is a list of patterns less a list of patterns to leave out. A section and an
 //! override each hold one.
@@ -13,10 +13,12 @@
 //! them. Matching is case sensitive.
 
 mod select;
+mod tree;
 mod walk;
 
 pub use select::{Globs, Selection};
-pub use walk::{RepoFile, Skipped, Walked, find, relative_slash_path, walk};
+pub use tree::{Answer, Tree, Unlisted, parent, written_from};
+pub use walk::{RepoFile, Skipped, find, relative_slash_path, walk};
 
 use globset::{GlobBuilder, GlobMatcher};
 

@@ -21,6 +21,7 @@ use deslag::config::{BannedChars, BannedPhrases, Density, MaxEmphasis, RepoLayou
 use deslag::config::{DenialTail, NotAtAll, PossessiveOwn, VerbsNoNouns, VerbsNothing};
 use deslag::document::{Fences, Location, Reader, Stack};
 use deslag::fix::{self, Outcome};
+use deslag::glob::Tree;
 use deslag::lint::banned_phrases::CATALOGUE;
 use deslag::lint::max_size_bytes;
 use deslag::lint::repo_layout::{self, Problem};
@@ -784,12 +785,12 @@ fn the_corpus_locations_hold_what_they_point_at() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/config.toml");
     let config_text = std::fs::read_to_string(&path).expect("tests/golden/config.toml");
     let config = Config::parse(&config_text, path, ConfigSource::Explicit).expect("a config");
-    let empty = tempfile::tempdir().expect("a temp directory");
+    let empty = Tree::default();
     let mut located: Vec<Lint> = Vec::new();
 
     for fixture in corpus() {
         let text = String::from_utf8_lossy(&fixture.bytes);
-        let findings = check_file(&config, &fixture.path, &fixture.bytes, empty.path())
+        let findings = check_file(&config, &fixture.path, &fixture.bytes, &empty)
             .unwrap_or_else(|error| panic!("{}: {error}", fixture.path));
         for finding in &findings {
             let lint = finding.violation.lint();
@@ -934,6 +935,7 @@ fn the_corpus_locations_hold_what_they_point_at() {
                                 );
                             }
                             Problem::Missing { location, path }
+                            | Problem::WrongCase { location, path, .. }
                             | Problem::NotDirectory { location, path } => {
                                 let held = held(location);
                                 assert!(

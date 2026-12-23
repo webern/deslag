@@ -6,10 +6,15 @@
 //! rules apply whether or not the root is inside a git repository. Hidden files are walked.
 
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use ignore::WalkBuilder;
 
+use super::Tree;
 use crate::Error;
+
+/// The name of git's directory, or file, which the walk passes over wherever it is.
+pub(super) const GIT_DIR: &str = ".git";
 
 /// A file found under the repo root.
 #[derive(Debug, Clone)]
@@ -29,20 +34,13 @@ pub struct Skipped {
     pub error: String,
 }
 
-/// What a walk found.
-#[derive(Debug, Clone, Default)]
-pub struct Walked {
-    /// Every regular file under the root that is not ignored, sorted by relative path.
-    pub files: Vec<RepoFile>,
-    /// Each directory under the root that could not be read, in the order the walk met them.
-    pub skipped: Vec<Skipped>,
-}
-
-/// Every regular file under `root` that is not ignored, and each directory below `root` that could
-/// not be read. An unreadable `root`, or a broken ignore file, is an error: the walk reports a
-/// directory it cannot read and goes on, so one path does not hide every finding.
-pub fn walk(root: &Path) -> Result<Walked, Error> {
-    let walker = WalkBuilder::new(root)
+/// Walks `root`: every regular file under it that is not ignored, each directory below it that
+/// could not be read, and what a [`Tree`] needs to answer for the paths that are neither. An
+/// unreadable `root`, or a broken ignore file, is an error: the walk reports a directory it cannot
+/// read and goes on, so one path does not hide every finding.
+pub fn walk(root: &Path) -> Result<Tree, Error> {
+    let mut builder = WalkBuilder::new(root);
+    builder
         // `.github`, `.agents` and the like hold Markdown too.
         .hidden(false)
         // The root is the repo root, so ignore files above it are not the repo's.
@@ -52,17 +50,19 @@ pub fn walk(root: &Path) -> Result<Walked, Error> {
         // A symlink is not followed: a link into a parent directory would walk forever, and the
         // linked-to file is found where it really lives.
         .follow_links(false)
-        .filter_entry(|entry| entry.file_name() != ".git")
-        .build();
+        .filter_entry(|entry| entry.file_name() != GIT_DIR);
 
-    let mut found = Vec::new();
-    let mut skipped = Vec::new();
-    for entry in walker {
+    let mut tree = Tree {
+        root: root.to_path_buf(),
+        rules: builder.build_matchers().pop().map(Mutex::new),
+        ..Tree::default()
+    };
+    for entry in builder.build() {
         let entry = match entry {
             Ok(entry) => entry,
             Err(source) => match unreadable(&source, None) {
                 Some((path, error)) if path != root => {
-                    skipped.push(Skipped {
+                    tree.skipped.push(Skipped {
                         path: relative_slash_path(root, path),
                         error,
                     });
@@ -76,25 +76,26 @@ pub fn walk(root: &Path) -> Result<Walked, Error> {
                 }
             },
         };
-        if !entry
-            .file_type()
-            .is_some_and(|file_type| file_type.is_file())
-        {
+        let Some(file_type) = entry.file_type() else {
             continue;
-        }
+        };
         let path = entry.into_path();
         let relative = relative_slash_path(root, &path);
-        found.push(RepoFile {
-            absolute: path,
-            relative,
-        });
+        if file_type.is_file() {
+            tree.files.push(RepoFile {
+                absolute: path,
+                relative,
+            });
+        } else if file_type.is_symlink() {
+            tree.links.insert(relative);
+        } else if file_type.is_dir() {
+            tree.entered.insert(relative);
+        }
     }
 
-    found.sort_by(|left, right| left.relative.cmp(&right.relative));
-    Ok(Walked {
-        files: found,
-        skipped,
-    })
+    tree.files
+        .sort_by(|left, right| left.relative.cmp(&right.relative));
+    Ok(tree)
 }
 
 /// The path and the reason of a walk error that is a path that could not be read, and nothing

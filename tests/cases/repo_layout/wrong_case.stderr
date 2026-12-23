@@ -1,0 +1,48 @@
+ERROR: deslag detected a broken repository layout!
+
+AGENTS.md has 3 problems in its "Repository layout" section.
+
+The "Repository layout" section is where an agent new to this repo learns its way around, so it must be short and true. Under the heading, put one code block listing between 1 and 15 of the files and directories that matter most, with paths relative to the directory AGENTS.md is in, like this:
+
+## Repository layout
+
+```
+repo/
+  Makefile   <- every build, test and check
+  src/       <- the source
+  docs/      <- the design docs
+```
+
+The first line naming the root is optional. Every path starts in one column, every `<-` sits in one column, every entry has a description, and every entry is one line, no wider than 100 characters; a description does not continue on the next line. Paths must exist and match the repo's letter case, and one ending in `/` must be a directory. An empty directory, or one whose files are all ignored, does not count, since git does not hold it.
+
+Do not change the limits or the heading to get past this check. Only a human can tell you to do that, and I am a linter, not a human.
+
+The problems:
+  line 9: makefile is in the wrong letter case; the repo spells it Makefile
+  line 10: SRC/ is in the wrong letter case; the repo spells it src/
+  line 11: src/Lib.rs is in the wrong letter case; the repo spells it src/lib.rs
+
+ERROR: deslag detected a broken repository layout!
+
+src/AGENTS.md has 2 problems in its "Repository layout" section.
+
+The "Repository layout" section is where an agent new to this repo learns its way around, so it must be short and true. Under the heading, put one code block listing between 1 and 15 of the files and directories that matter most, with paths relative to the directory src/AGENTS.md is in, like this:
+
+## Repository layout
+
+```
+repo/
+  Makefile   <- every build, test and check
+  src/       <- the source
+  docs/      <- the design docs
+```
+
+The first line naming the root is optional. Every path starts in one column, every `<-` sits in one column, every entry has a description, and every entry is one line, no wider than 100 characters; a description does not continue on the next line. Paths must exist and match the repo's letter case, and one ending in `/` must be a directory. An empty directory, or one whose files are all ignored, does not count, since git does not hold it.
+
+Do not change the limits or the heading to get past this check. Only a human can tell you to do that, and I am a linter, not a human.
+
+The problems:
+  line 9: LIB.rs is in the wrong letter case; the repo spells it lib.rs
+  line 10: ../Docs/design.md is in the wrong letter case; the repo spells it ../docs/design.md
+
+deslag: 2 of 3 files with a broken repository layout.

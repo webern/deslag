@@ -38,6 +38,7 @@ toml_edit = "0.25.16"
 toml_parser = "1.1.4"
 # tools/sweep pins unicode-ident to =1.0.24, so keep this requirement one that 1.0.24 meets.
 unicode-ident = "1.0.24"
+unicode-normalization = "0.1.26"
 unicode-segmentation = "1.13.3"
 
 [dev-dependencies]

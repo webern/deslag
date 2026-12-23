@@ -6,12 +6,13 @@
 
 mod common;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use common::config_toml::toml_misfit;
 use common::schema::SchemaPaths;
 use common::{Repo, code, stderr, stdout};
 use deslag::config::schema;
+use deslag::glob::Tree;
 use deslag::{Config, ConfigSource, Error, Lint, check_file};
 
 /// Every banned-character group, for a config that finds an em dash wherever it is read.
@@ -530,7 +531,7 @@ fn repo(row: &Row, config: &str) -> Repo {
 
 /// How many findings the config has in `text` as the file `path`.
 fn findings(config: &Config, path: &str, text: &str) -> Result<usize, Error> {
-    check_file(config, path, text.as_bytes(), Path::new(".")).map(|found| found.len())
+    check_file(config, path, text.as_bytes(), &Tree::default()).map(|found| found.len())
 }
 
 /// The lines that name a banned character, which say where the run found one.

@@ -27,7 +27,7 @@ spaCy's pos_ can be SPACE, which UD does not have a UPOS for; it is written as X
 counts.
 
 With --gold, prints how often spaCy's tag equals the gold's on the tokens the exam would score. It
-follows the exam's alignment rules (docs/design/exam.asbuilt.md) on a UD gold file whose tokens
+follows the exam's alignment rules (tools/exam/src/align.rs) on a UD gold file whose tokens
 are deslag's own. A token that covers several gold words with different tags, as `don't` covers
 `do` and `n't`, is scored against the first word's tag. It is a sanity number, not the exam's report; `deslag-exam score
 --import` is.

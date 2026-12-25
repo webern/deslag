@@ -26,8 +26,8 @@ use deslag_exam::words::{GoldHeader, Words};
 
 /// Grades part-of-speech taggers against gold sets.
 ///
-/// A gold set is CoNLL-U with a few `exam.` comments (see docs/design/exam.asbuilt.md). The exam
-/// matches its words to deslag's tokens, and never guesses at one it cannot match.
+/// A gold set is CoNLL-U with a few `exam.` comments (see tools/exam/src/gold.rs). The exam matches
+/// its words to deslag's tokens, and never guesses at one it cannot match.
 ///
 /// Exit 0 when it printed or wrote what was asked, 2 when it cannot run: an unreadable or
 /// malformed file, a tagger that breaks its contract, runs that cannot be compared, with one line

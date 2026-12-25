@@ -1,5 +1,5 @@
-//! A fixture whose label is its publisher's statement of the model (`corpus.md` section 3) counts
-//! as `llm` beside the ones a history proves, and a measure can leave it out.
+//! A fixture whose label is its publisher's statement of the model counts as `llm` beside the ones
+//! a history proves, and a measure can leave it out.
 
 use std::path::Path;
 

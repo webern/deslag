@@ -1,4 +1,4 @@
-//! The corpus's big tier: every batch keeps the rules of `docs/design/corpus.md`, and the tree
+//! The corpus's big tier: every batch keeps the rules of `deslag_corpus::load`, and the tree
 //! under `tests/corpus/` is a sample of it.
 //!
 //! The tests of the fetched tier are ignored by a plain `cargo test`, which runs offline and with
@@ -722,8 +722,8 @@ fn assert_taste_claim(lint: &str, held: &[Found<'_>], holds: fn(&Found<'_>) -> b
 /// `llm` files and repositories the catalogue records. `make fix-catalog` rewrites the counts and
 /// `measured_on`.
 ///
-/// A file whose label is its publisher's statement of the model (`corpus.md` section 3) counts as
-/// `llm`, as it does in every measure by default.
+/// A file whose label is its publisher's statement of the model counts as `llm`, as it does in
+/// every measure by default.
 ///
 /// The same pass, which reads each file once, checks the claim that `verbs_no_nouns`,
 /// `not_at_all`, `verbs_nothing`, `possessive_own` and `denial_tail` each make: `llm` files hold it at least 3

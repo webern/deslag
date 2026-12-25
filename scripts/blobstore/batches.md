@@ -153,8 +153,8 @@ it, and `harvest` writes the `results/` files `stage` reads. Manifests, the work
 do not know the kinds. `git` and `dataset` exist.
 
 A `dataset` source is a file of a Hugging Face dataset whose publisher names the model of each
-text, such as a CSV with a `model_name` column. Its texts are `llm` on the publisher-declared basis
-of `docs/design/corpus.md` section 3, one fixture to a row, with a version 4 sidecar.
+text, such as a CSV with a `model_name` column. Its texts are `llm` on the publisher-declared basis,
+which `DatasetSource` in `collect.py` explains, one fixture to a row, with a version 4 sidecar.
 
 The seed
 names `repo` (`datasets/owner/name`), `file`, `format`, the `fields` that hold each row's `text`,

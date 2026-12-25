@@ -9,7 +9,6 @@
 //! words that must stay right ([`mustpass`]), or reads how a tagger does on the places a lint
 //! needs read as verbs ([`ticlist`]). A learner outside the exam starts from deslag's readings
 //! ([`readings`]).
-//! `docs/design/exam.asbuilt.md` describes it.
 
 pub mod align;
 pub mod compare;

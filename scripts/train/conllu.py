@@ -4,7 +4,7 @@ deslag's codes and the writer of the `Kept=` field. Standard library only.
 
 A training file is UD: one sentence per block, a line of 10 tab-separated columns per word. A
 multiword token (`1-2 don't`) is read as its surface form with the UPOS of its first word, which is
-how the exam aligns it (docs/design/exam.asbuilt.md); the lines of the words inside it, and empty
+how the exam aligns it (tools/exam/src/align.rs); the lines of the words inside it, and empty
 nodes (`1.1`), are skipped. A skeleton has one line per deslag token, every column but FORM and
 MISC `_`. An import is a skeleton whose `Word` lines carry `UPOS` and the MISC keys `Conf=`,
 `Score=` and `Kept=`. A readings file, which `deslag-exam readings` writes, is an import of

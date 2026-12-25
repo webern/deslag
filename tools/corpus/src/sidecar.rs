@@ -1,6 +1,6 @@
 //! What the corpus records about each fixture: its sidecar, and the lines of a batch's
 //! `manifest.jsonl`, `exclude.jsonl` and `repos.jsonl`. `scripts/llm-detection/collect.py` writes
-//! them, and `docs/design/corpus.asbuilt.md` describes them.
+//! them.
 //!
 //! Every struct denies fields it does not know, so a new sidecar version is a change here first.
 
@@ -23,7 +23,7 @@ pub struct Sidecar {
     /// The commits that touched it. Versions 2 and 3 have it, and version 4 has `declared`.
     pub history: Option<History>,
     /// Version 4: the dataset row whose publisher names the model that wrote it. This is what
-    /// the `publisher-declared model` basis, `corpus.md` section 3, records in place of a history.
+    /// the `publisher-declared model` basis records in place of a history.
     pub declared: Option<Declared>,
     /// Who wrote it, and why the history says so.
     pub authorship: Authorship,

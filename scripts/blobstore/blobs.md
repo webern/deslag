@@ -28,8 +28,8 @@ image, so every target that reads the corpus pulls anything added, as does CI on
 ## corpus/
 
 The big tier of the corpus: quoted Markdown in batches, each fixture with its JSON sidecar.
-`docs/design/corpus.md` says what it is for and its rules; `docs/design/corpus.asbuilt.md` gives
-the layout. `tools/corpus/tests/blobs.rs` reads it.
+The docstring of `scripts/llm-detection/collect.py` says how a fixture gets its label, and
+`tools/corpus/src/load.rs` how batches are read. `tools/corpus/tests/blobs.rs` checks them.
 
 - `2026-09-27-01`: the 1200 collected fixtures of `tests/corpus/`, 400 each of `human/`, `llm/`
   and `mixed/`, byte for byte with their sidecars, packed by `collect.py pack`; 12,034,975 bytes.
@@ -42,7 +42,7 @@ the layout. `tools/corpus/tests/blobs.rs` reads it.
 - `2026-10-03-02`: 200 `human` fixtures of prose outside software, from four CC0 repositories.
 - `2026-10-03-03`: licence corrections: 856 exclusions, and 376 fixtures added again.
 - `2026-10-03-04`: 200 `llm` stories from one Hugging Face dataset whose publisher names each row's
-  model, a label on the basis of `docs/design/corpus.md` section 3 alone.
+  model, a label on the publisher-declared basis alone.
 
 The `-04` stories share 7 theme and period pairs, so file-weighted n-gram and phrase measures see
 repeats; some loop or stop mid-word at the limit, as written.

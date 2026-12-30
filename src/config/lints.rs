@@ -85,7 +85,7 @@ pub struct Lints {
     pub denial_tail: Option<DenialTail>,
     /// The widest a Markdown table may be.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     pub table_width: Option<TableWidth>,
 }
 
@@ -1007,12 +1007,12 @@ pub struct TableWidth {
     /// included.
     #[serde(default)]
     #[schemars(range(min = 1), extend("default" = TableWidth::DEFAULT_MAX_CHARS))]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     pub max_chars: Option<u64>,
     /// Replaces the advice in the report. `{path}` and `{max_chars}` in it are replaced with the
     /// file's path and its limit.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     pub message: Option<String>,
 }
 

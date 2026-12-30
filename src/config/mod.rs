@@ -188,15 +188,15 @@ struct ConfigFile {
     yaml: Option<yaml::YamlFile>,
     /// The Python section. A config without one does not read any Python file.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     python: Option<python::PythonFile>,
     /// The Go section. A config without one does not read any Go file.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     go: Option<go::GoFile>,
     /// The shell section. A config without one does not read any shell script.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     shell: Option<shell::ShellFile>,
 }
 

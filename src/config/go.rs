@@ -25,7 +25,7 @@ pub(super) struct GoFile {
     /// The files this section lints. Each pattern must end in `.go`.
     #[serde(default)]
     #[schemars(extend("default" = DEFAULT_GLOBS))]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     globs: Option<Vec<String>>,
     /// The comments this section reads, the rest of a Go file being left alone. `doc_comment` is
     /// the comments that `go doc` shows: the group of `//` lines or the `/* */` block that ends on
@@ -35,16 +35,16 @@ pub(super) struct GoFile {
     /// `//nolint:errcheck`, and the C code before an `import "C"`, are not read.
     #[serde(default)]
     #[schemars(extend("default" = ["doc_comment", "comment"]))]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     surfaces: Option<Vec<CommentSurface>>,
     /// The settings for every selected file that no override changes. A lint that needs the whole
     /// file, such as `max_size_bytes`, is an error here.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     lints: Lints,
     /// Settings for the selected files that match a pattern.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     overrides: Vec<OverrideFile>,
     // After `overrides`, so that a section written as a JSON array keeps the keys before it where
     // they were: the config reads a struct by position.
@@ -53,13 +53,13 @@ pub(super) struct GoFile {
     /// end in `.go`. A file the walk skips stays skipped, and nothing re-includes one. Only a human
     /// adds an exclude; never add one to make a check pass.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     exclude: Vec<String>,
     // After `exclude` for the same reason.
     /// The sentences of these files that stay as written, each exempted from one lint. Only a
     /// human writes an entry. `deslag instructions lints` says how to write one.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     allow: Vec<AllowFile>,
 }
 

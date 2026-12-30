@@ -75,7 +75,7 @@ pub(super) struct YamlFile {
     /// workflow. A block whose `shell:`, or the `defaults.run.shell` over it, names PowerShell,
     /// `cmd` or Python is left alone. Overrides cannot change it.
     #[serde(default)]
-    #[schemars(extend("since" = "next"))]
+    #[schemars(extend("since" = "0.0.9"))]
     run_blocks: bool,
 }
 

@@ -35,7 +35,7 @@ impl Rng {
 }
 
 /// The seed of every bootstrap.
-const SEED: u64 = 0x9E37_79B9_7F4A_7C15;
+pub const SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
 /// How many replicates a bootstrap draws.
 pub const REPLICATES: usize = 1000;

@@ -14,6 +14,7 @@ use deslag_corpus::load::Problem;
 use deslag_corpus::measure::{Corpus, Filters, Tier};
 use deslag_corpus::ngrams::{Counting, ngrams};
 use deslag_corpus::patterns::patterns;
+use deslag_corpus::profile::{measured, profile};
 use deslag_corpus::report::{DEFAULT_CONFIG, report};
 use deslag_corpus::summary::summary;
 use deslag_corpus::time::{check, time};
@@ -109,6 +110,20 @@ enum Command {
         /// every one.
         names: Vec<String>,
     },
+    /// What the sentences of each side ask of a reader: how many particulars they point at, and
+    /// how many new terms, joints and words with no function word between them they hold.
+    ///
+    /// With --file, it reads those Markdown files in place of the corpus and prints the same
+    /// rates for each, which is how to look at a document of your own.
+    Profile {
+        #[command(flatten)]
+        filters: Filters,
+        #[command(flatten)]
+        sides: Sides,
+        /// A Markdown file to measure in place of the corpus; may be repeated.
+        #[arg(long, value_name = "PATH")]
+        file: Vec<PathBuf>,
+    },
     /// How long deslag takes to read every fixture of the tier, and how much of that is tagging:
     /// the fastest of three passes over each, on one thread, in the profile this binary is built
     /// in. It prints files, bytes, the two times and tagging's share of reading. With --deslag it
@@ -175,6 +190,12 @@ fn run(cli: Cli) -> Result<(), Problem> {
             .complaint()
             .map_or(Ok(()), |message| Err(Problem(message)));
     }
+    if let Command::Profile { file, .. } = &cli.command
+        && !file.is_empty()
+    {
+        print(cli.json, &measured(file)?, |m| m.render());
+        return Ok(());
+    }
     let corpus = Corpus::read(&cli.root, cli.tier)?;
     match cli.command {
         Command::Summary { filters } => {
@@ -188,6 +209,10 @@ fn run(cli: Cli) -> Result<(), Problem> {
         } => {
             let found = chars(&corpus, &filters, &sides, min_repos, top)?;
             print(cli.json, &found, |c| c.render());
+        }
+        Command::Profile { filters, sides, .. } => {
+            let found = profile(&corpus, &filters, &sides)?;
+            print(cli.json, &found, |p| p.render());
         }
         Command::Ngrams {
             filters,

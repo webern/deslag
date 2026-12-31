@@ -27,6 +27,8 @@
 //!
 //! [`phrase`] reads the noun phrases and verb groups of each tagged sentence.
 //! [`ledger`] lists what a document mentions, and which mention introduces each thing.
+//! [`profile`] counts what each sentence asks of its reader. `docs/design/reading-model.md` is the
+//! design of the three.
 
 use std::io;
 use std::num::NonZeroU32;
@@ -45,6 +47,7 @@ pub mod news;
 pub mod output;
 pub mod parse;
 pub mod phrase;
+pub mod profile;
 pub mod tag;
 pub mod version;
 pub mod write;

@@ -26,6 +26,7 @@
 //! file whole, as `fix` and `deslag update` do.
 //!
 //! [`phrase`] reads the noun phrases and verb groups of each tagged sentence.
+//! [`ledger`] lists what a document mentions, and which mention introduces each thing.
 
 use std::io;
 use std::num::NonZeroU32;
@@ -38,6 +39,7 @@ pub mod explain;
 pub mod fix;
 pub mod glob;
 pub mod instructions;
+pub mod ledger;
 pub mod lint;
 pub mod news;
 pub mod output;

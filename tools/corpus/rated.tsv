@@ -1,0 +1,133 @@
+# Paragraphs of the corpus tree, each rated by three readers. `deslag-corpus rated` reads this file.
+#
+# The readers were language models, two of one model and one of another, so these ratings are
+# silver: they show which measures move with a reader's judgement, and they are not the owner's.
+# Each read the paragraph alone, without its file, blind to its label and to the other readers.
+#
+# effort: 1 glides, 2 easy, 3 must slow down, 4 needs a re-read, 5 most sentences need one.
+# level:  1 restates the implementation, 2 mostly mechanics, 3 behaviour and design,
+#         4 intent and rationale, 5 generic, fits any project.
+# mixed:  how many of the three said the paragraph jumps between levels.
+#
+# path is under tests/corpus/, and start and end are the bytes of the paragraph in that file.
+path	start	end	effort	level	mixed
+human/Azure--azure-linux-extensions/AzureMonitorAgent__README.md	1125	1380	1,1,2	2,1,1	0
+human/GREsau--schemars/docs__examples__8-enum_repr.md	240	604	2,2,2	2,2,2	0
+human/ICLRandD--Blackstone/README.md	313	699	1,1,1	3,3,3	0
+human/PatDaoust--YarnProject/README.md	965	1263	1,1,1	1,1,1	0
+human/TanStack--table/docs__src__pages__docs__quick-start.md	787	1054	1,2,2	3,3,5	0
+human/Unity-Technologies--URDF-Importer/CONTRIBUTING.md	3072	3507	1,1,1	4,3,5	0
+human/agitter--single-cell-pseudotime/README.md	4038	4632	2,2,3	3,3,3	0
+human/api-platform--core/docs__adr__0004-link.md	464	855	3,3,3	3,3,2	1
+human/bytedance--sonic/README.md	10686	11062	3,3,4	2,3,2	0
+human/codeberg--Alexander88207--Mizutamari/Docs__Contributing.md	231	553	1,1,1	3,3,2	0
+human/codeberg--Codeberg-Infrastructure--forgejo/docs__content__doc__installation__database-preparation.en-us.md	7731	8046	1,2,1	3,3,3	0
+human/codeberg--Lonami--grammers/README.md	1427	1742	1,1,2	3,4,3	0
+human/codeberg--bookstack--bookstack/dev__docs__logical-theme-system.md	3361	3610	2,2,2	2,2,2	0
+human/codeberg--crowci--crow/docs__docs__30-administration__20-vcs__60-bitbucket_server.md	2774	3119	1,2,2	1,1,1	0
+human/codeberg--curl--curl-mirror/docs__INSTALL.md	20260	20554	2,2,2	2,2,1	0
+human/codeberg--fortified--forte/library__cropperjs__CONTRIBUTING.md	85	298	1,1,1	4,4,4	0
+human/codeberg--jbruchon--jdupes/README.md	6663	7152	1,1,1	3,2,2	0
+human/codeberg--skyjake--lagrange/README.md	11594	11980	2,2,2	2,3,2	0
+human/codeberg--ziglang--zig/CONTRIBUTING.md	5421	5727	2,2,2	2,2,2	0
+human/croach--statistics-for-hackers/README.md	178	818	1,2,2	3,4,3	0
+human/danielgtaylor--openapi-cli-generator/shorthand__README.md	2044	2279	1,1,1	3,3,2	0
+human/danielpclark--rutie/README.md	8469	8825	2,3,3	3,3,3	0
+human/fogfish--datalog/doc__syntax.md	1983	2405	4,4,4	3,3,3	0
+human/gitlab--AutumnMeowMeow--jexer/README.md	5305	5871	3,3,4	2,2,2	1
+human/gitlab--Commit451--LabCoat/README.md	627	1053	2,2,2	2,2,1	0
+human/gitlab--drummyfish--anarch/README.md	11079	11427	2,2,2	4,4,4	0
+human/gitlab--ganttlab--ganttlab-live/CONTRIBUTING.md	3055	3513	1,1,2	5,5,5	0
+human/gitlab--gitlab-com--support--toolbox--strace-parser/README.md	996	1356	2,3,3	2,2,2	1
+human/gitlab--gitlab-com--support-forum/CONTRIBUTING.md	46	452	2,2,3	4,5,5	0
+human/gitlab--gitlab-org--gitlab-ci-yml/CONTRIBUTING.md	46	452	2,2,3	4,5,5	0
+human/gitlab--gitlab-org--release--tasks/CONTRIBUTING.md	48	386	2,2,3	4,5,5	0
+human/hayes--pothos/docs__guide__fields.md	4339	4631	1,2,2	3,3,3	0
+human/hf--dslim--bert-base-NER/README.md	1341	1659	1,2,2	3,3,4	0
+human/hf--facebook--bart-large-cnn/README.md	759	1033	2,2,2	3,3,3	0
+human/hf--google-bert--bert-base-uncased/README.md	2102	2381	1,2,2	3,3,3	0
+human/hf--openai-community--gpt2/README.md	6001	6527	1,1,1	2,3,2	0
+human/jdalrymple--gitbeaker/CONTRIBUTING.md	2824	3270	1,1,2	5,5,5	0
+human/kariminf--jslingua/README.md	8268	8678	1,2,3	3,3,3	0
+human/keystonejs--keystone-5/docs__api__create-list.md	7178	7647	2,2,2	2,2,2	0
+human/kitten--reghex/README.md	5940	6204	2,2,3	2,2,2	0
+human/kwrooijen--gungnir/doc__modules__database.md	1743	2107	2,2,2	2,2,2	0
+human/lacymorrow--crossover/readme.md	3144	3518	1,1,2	4,4,3	0
+human/latte-central--LaTTe/doc__102_Lambda_the_ultimate.md	20025	20289	2,2,3	3,3,4	0
+human/learning-at-home--hivemind/docs__user__dht.md	6210	6676	2,2,2	3,3,2	0
+human/leff--markdown-it-named-headers/README.md	1582	1811	3,3,3	2,2,2	0
+human/microsoft--PowerToys/doc__devdocs__modules__launcher__telemetry.md	24	681	2,2,3	2,2,1	0
+human/mldangelo--personal-site/docs__adapting-guide.md	25	307	1,1,1	4,4,4	0
+human/open-edge-platform--anomalib/docs__source__guides__using_pre_commit.md	683	1017	1,1,1	3,3,2	0
+human/openjournals--joss/docs__submitting.md	18827	19281	1,2,2	4,4,4	0
+human/paperclip-rs--paperclip/book__cli.md	2899	3210	1,2,2	2,2,2	0
+human/pmaher86--blacksquare/README.md	122	650	1,1,1	3,3,3	0
+human/pmq20--node-packer/current__doc__api__dns.md	36308	36793	1,2,2	3,3,3	0
+human/primer--primer/docs__content__components__labels.md	1263	1528	1,1,1	3,3,2	0
+human/pyo3--pyo3/guide__src__building_and_distribution.md	3948	4267	2,2,2	3,3,3	0
+human/remix-run--react-router/docs__getting-started__installation.md	357	643	1,1,1	3,2,5	0
+human/rust-lang--log/README.md	459	732	1,1,1	3,4,4	0
+human/smithy-lang--smithy-typescript/CONTRIBUTING.md	2307	2651	1,1,2	4,4,2	0
+human/softprops--dynomite/CONTRIBUTING.md	36	460	1,1,1	4,5,4	0
+human/tlaplus-community--tree-sitter-tlaplus/README.md	479	1143	2,2,2	3,3,3	0
+human/urschrei--pyzotero/CONTRIBUTING.md	1124	1450	2,2,2	5,5,5	0
+llm/AkbarDevop--ai-job-agent/skills__job-patterns__SKILL.md	812	1172	2,3,3	2,2,2	1
+llm/IppClub--YueScript/doc__docs__doc__control-flow__goto.md	8	276	1,1,1	3,3,2	0
+llm/Lucent-Financial-Group--Zeta/docs__research__2026-09-08-mixed-message-epoch-independent-review.md	10469	10999	5,5,5	4,4,4	0
+llm/OpenNHP--opennhp/docs__protocol__messages.md	12242	13044	4,5,4	1,1,1	1
+llm/Pimzino--claude-code-spec-workflow/claude__specs__ui-improvements__design.md	54	413	2,3,3	3,3,4	1
+llm/PropertyTools--PropertyTools/docs__concepts.md	2982	3317	2,2,2	3,3,3	0
+llm/SciML--ModelingToolkit.jl/AGENTS.md	1598	2012	2,2,2	3,4,4	0
+llm/Sequel-Ace--Sequel-Ace/docs__development__keychain-secitem-migration-plan.md	20537	21319	5,5,5	1,1,1	1
+llm/TencentCloud--CubeSandbox/docs__guide__agent-platform-freeze.md	3490	3780	3,3,3	2,2,2	0
+llm/WillEhrendreich--SageFs/docs__ecosystem-compatibility.md	15054	15387	2,3,3	4,4,4	0
+llm/YousefHadder--markdown-plus.nvim/docs__wiki__11.Treesitter.md	1073	1455	2,2,2	2,3,3	0
+llm/alonf--specrew/proposals__181-live-cross-host-e2e-automation.md	9974	10487	5,5,5	2,2,2	2
+llm/babybuddy--babybuddy/docs__mcp.md	14	355	1,1,1	3,3,3	0
+llm/blpsoares--agentistics/docs__superpowers__plans__2026-06-30-team-mode-phase7-ondemand-chat.md	382	639	2,2,2	3,3,3	0
+llm/brsloan--warewoolf/docs__windows-autoupdate-plan.md	2321	2829	3,3,4	2,3,2	3
+llm/cksystemsteaching--selfie/docs__presentations__what-is-selfie__README.md	4606	4912	3,2,2	3,3,3	3
+llm/codeberg--jlmakiola--calendula/docs__fdroid-official__README.md	526	960	2,2,3	3,3,2	0
+llm/commonfabric--labs/docs__common__capabilities__files.md	1832	2138	2,2,2	2,2,3	0
+llm/crestalnetwork--intentkit/docs__plans__2026-03-26-rich-media-messaging-plan.md	10777	11046	2,2,2	1,2,2	0
+llm/danikf--tik4net/Docs__findings-cli-history.md	2651	3281	3,4,3	2,2,3	2
+llm/datopian--portaljs/site__content__docs__guides__theming.md	826	1139	2,2,2	3,3,3	0
+llm/dotnet--dotnet/src__sdk__documentation__TemplateEngine__design__proposed__interactive-mode.md	329	747	1,2,2	4,4,4	0
+llm/eggjs--egg/packages__koa__docs__api__request.md	3994	4408	2,2,3	2,2,2	0
+llm/emcd--agentmux/documentation__decisions__0004-the-mailbox-holds-the-delivered-artifact.md	214	451	4,4,4	3,3,4	0
+llm/gastownhall--gastown/docs__design__ledger-export-triggers.md	2092	2357	2,2,3	4,4,4	0
+llm/github--gh-aw-mcpg/guards__github-guard__docs__WORKIQ_GUARD_PLAN.md	4386	4654	1,2,2	3,3,3	0
+llm/jagreehal--autotel/apps__example-genai-metrics__README.md	5270	5683	2,2,2	3,3,3	1
+llm/jarmak-personal--vibeSpatial/benchmark_results__work_amplification__2026-08-25-r3__PLAN.md	1531	1833	5,5,5	2,2,1	1
+llm/jdylanmc--topo-code/agents__skills__domain-modeling__SKILL.md	277	697	4,4,4	4,4,4	0
+llm/jongio--thermoworks/github__extensions__thermoworks__README.md	543	932	2,3,3	3,2,2	1
+llm/microsoft--CoworkDashboard/archived__cowork-dashboard-team-dashboard-v1.3.0__README.md	6624	6976	3,3,4	2,2,2	1
+llm/microsoft--agent-host-protocol/plugins__session-metadata-migration-plugin__skills__session-metadata-migration__SKILL.md	595	1133	4,4,4	2,2,2	2
+llm/mitchdenny--hex1b/docs__tape.md	11213	11574	3,3,3	2,3,2	1
+llm/mono--SkiaSharp/documentation__docfx__guides__curves__text-paths.md	8599	8955	3,3,3	1,1,1	0
+llm/perftool-incubator--crucible/docs__how-agent-instructions-work.md	2047	2385	3,3,3	3,3,2	0
+llm/philipdallen--PleaNP/docs__CREATIVE_PROTOCOL.md	9020	9677	5,5,5	4,4,4	2
+llm/phuryn--claude-usage/vscode-extension__README.md	339	604	1,1,2	3,3,3	0
+llm/radixark--miles/scripts__sandbox_smoke__README.md	52	476	3,3,4	3,3,2	2
+llm/rebasepro--rebase/website__src__content__docs__docs__getting-started__headless.md	5255	5549	2,2,3	3,3,3	0
+llm/reidmorrison--semantic_logger/docs__config.md	248	541	1,1,1	3,3,3	0
+llm/retentioneering--retentioneering-tools/docs__adr__0014-agent-facing-docs-surface.md	97	782	3,4,4	4,4,4	3
+llm/rlaope--oh-my-hermes/omh__README.md	3012	3451	3,4,4	2,3,2	2
+llm/ruby-git--ruby-git/docs__adr__0003-validation-of-git-semantics-is-delegated-to-git.md	566	1091	4,3,3	2,3,3	3
+llm/runcat-dev--RunCat365/docs__privacy_policy.md	599	943	2,3,3	4,4,4	0
+llm/rust-lang--flate2-rs/AGENTS.md	134	438	1,1,2	5,4,4	0
+llm/smithersai--smithers/apps__docs__run-store__src__content__docs__guides__record-step-attempts.md	4674	5095	3,3,4	2,3,2	1
+llm/sobolevbel--jdg/docs__zus_chorobowe.en.md	2007	2261	2,2,3	2,2,1	0
+llm/softmaple--softmaple/agents__skills__supabase-postgres-best-practices__references__security-rls-performance.md	779	1163	2,2,2	3,3,3	0
+llm/spatney--rayfin-fabricator/resources__fabricator-templates__fabricator-universal__agents__skills__app-design__references__ui-style-recipes.md	670	970	1,2,2	3,3,3	0
+llm/stacksjs--stx/docs__guide__bun-advantage.md	7239	7478	2,2,2	4,4,4	0
+llm/swornagent--sworn/contracts__2026-09-23-launch-legibility__plan.md	9266	10048	5,5,5	1,1,2	1
+llm/tajiaoyezi--vibestation/docs__superpowers__plans__2026-06-05-language-settings-implementation-plan.md	55239	55601	4,4,4	2,2,1	1
+llm/tokens-studio--figma-plugin/tools__figma-bridge__docs__BEST-PRACTICES.md	6728	7169	2,2,3	3,3,2	1
+llm/toku345--dotfiles/docs__outer-loop__week0-v2__policy.md	16516	16941	5,5,5	3,3,4	0
+llm/twidi--twicc/src__twicc__agent__plugin__README.md	12936	13220	1,1,2	4,4,4	0
+llm/vamplabAI--sgr-agent-core/docs__en__framework__skills.md	10	406	2,2,3	3,3,2	0
+llm/vokako--tmux-mobile/docs__todo.md	15080	15898	5,5,5	1,1,1	2
+llm/wangbinquan--agent-workflow/design__RFC-056-clarify-cross-agent__patch-2026-06-22-designer-rerun-no-rollback.md	93	421	4,4,4	2,1,1	0
+llm/wp-cli--handbook/guides__behat-tests.md	246	554	1,1,1	3,3,3	0
+llm/xyTom--coding-tools-mcp/docs__plan-v0.5.md	24149	24722	4,5,5	3,3,2	3

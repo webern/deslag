@@ -15,6 +15,7 @@ use deslag_corpus::measure::{Corpus, Filters, Tier};
 use deslag_corpus::ngrams::{Counting, ngrams};
 use deslag_corpus::patterns::patterns;
 use deslag_corpus::profile::{measured, profile};
+use deslag_corpus::rated::rated;
 use deslag_corpus::report::{DEFAULT_CONFIG, report};
 use deslag_corpus::summary::summary;
 use deslag_corpus::time::{check, time};
@@ -124,6 +125,10 @@ enum Command {
         #[arg(long, value_name = "PATH")]
         file: Vec<PathBuf>,
     },
+    /// How each measure of `profile` moves with the ratings readers gave the paragraphs listed in
+    /// tools/corpus/rated.tsv: its rank correlation with the effort a paragraph takes to read and
+    /// with the level it is written at. It reads the tree whatever --tier says.
+    Rated,
     /// How long deslag takes to read every fixture of the tier, and how much of that is tagging:
     /// the fastest of three passes over each, on one thread, in the profile this binary is built
     /// in. It prints files, bytes, the two times and tagging's share of reading. With --deslag it
@@ -196,6 +201,10 @@ fn run(cli: Cli) -> Result<(), Problem> {
         print(cli.json, &measured(file)?, |m| m.render());
         return Ok(());
     }
+    if let Command::Rated = &cli.command {
+        print(cli.json, &rated(&cli.root)?, |r| r.render());
+        return Ok(());
+    }
     let corpus = Corpus::read(&cli.root, cli.tier)?;
     match cli.command {
         Command::Summary { filters } => {
@@ -245,6 +254,7 @@ fn run(cli: Cli) -> Result<(), Problem> {
             print(cli.json, &found, |p| p.render());
         }
         Command::Time { .. } => unreachable!("time is run before the corpus is read"),
+        Command::Rated => unreachable!("rated is run before the corpus is read"),
         Command::Report {
             filters,
             config,

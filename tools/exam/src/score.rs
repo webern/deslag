@@ -131,12 +131,12 @@ impl Bin {
 
     /// The mean score, or `None` when empty.
     pub fn mean_score(&self) -> Option<f64> {
-        (self.count > 0).then(|| self.score / self.count as f64)
+        (self.count > 0).then_some(self.score / self.count as f64)
     }
 
     /// The share right, or `None` when empty.
     pub fn accuracy(&self) -> Option<f64> {
-        (self.count > 0).then(|| self.right as f64 / self.count as f64)
+        (self.count > 0).then_some(self.right as f64 / self.count as f64)
     }
 }
 

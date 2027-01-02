@@ -310,7 +310,7 @@ pub fn report(inputs: &Inputs<'_>) -> Report {
     let share = |sum: &[u64]| {
         let all = sum[pipeline_at * WIDTH + WORDS];
         let agreed = sum[agreed_at * WIDTH + WORDS];
-        (all != 0).then(|| agreed as f64 / all as f64)
+        (all != 0).then_some(agreed as f64 / all as f64)
     };
     let weighted = mix.map(|mix| {
         let mut strata: Vec<(String, f64, Bootstrap)> = Vec::new();

@@ -256,7 +256,7 @@ fn confusion(out: &mut String, scoring: &Scoring) {
             let _ = write!(out, "{cell:>6}");
         }
         let right = row[gold.index()];
-        let accuracy = (total > 0).then(|| right as f64 / total as f64);
+        let accuracy = (total > 0).then_some(right as f64 / total as f64);
         let _ = writeln!(out, "{total:>8}{:>10}", percent(accuracy));
     }
 }

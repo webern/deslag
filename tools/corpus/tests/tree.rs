@@ -19,6 +19,7 @@ use deslag_corpus::lints::{lints, load_config};
 use deslag_corpus::load;
 use deslag_corpus::measure::{Corpus, Doc, Filters, Label, Tier};
 use deslag_corpus::ngrams::{Counting, Gram, ngrams};
+use deslag_corpus::profile::{MIN_SENTENCES, profile};
 use deslag_corpus::report::{DEFAULT_CONFIG, report};
 use deslag_corpus::summary::summary;
 use deslag_corpus::time::time;
@@ -247,6 +248,22 @@ fn the_summary_adds_up() {
     }
     let rendered = found.render();
     assert!(rendered.contains("tests/corpus"), "{rendered}");
+}
+
+#[test]
+fn the_profile_measures_both_sides_by_repository() {
+    let found = profile(tree(), &Filters::default(), &Sides::default())
+        .unwrap_or_else(|problem| panic!("{problem}"));
+    for (repos, sentences) in found.repos.iter().zip(found.sentences) {
+        assert!(*repos > 0);
+        assert!(sentences >= repos * MIN_SENTENCES);
+    }
+    let rendered = found.render();
+    for row in &found.rows {
+        assert!(row.focus.is_finite() && row.reference.is_finite());
+        assert!(row.interval[0] <= row.interval[1], "{}", row.measure);
+        assert!(rendered.contains(row.measure), "{rendered}");
+    }
 }
 
 #[test]

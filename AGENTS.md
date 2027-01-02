@@ -23,6 +23,7 @@ deslag/
   src/document/        <- blocks, tokens, sentences for lints; reads Markdown and code comments
   src/parse/           <- the keys a file declares in its frontmatter, such as its byte budget
   src/lint/            <- running the lints; one module per lint, e.g. max_size_bytes.rs
+  src/profile/         <- what a sentence asks of its reader; reads src/phrase/ and src/ledger/
   tests/               <- tests, see `tests/AGENTS.md`
   tools/               <- not published; training and project tools; see tools/AGENTS.md
   scripts/             <- build, lint and utility scripts

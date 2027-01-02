@@ -17,6 +17,7 @@ pub mod load;
 pub mod measure;
 pub mod ngrams;
 pub mod patterns;
+pub mod profile;
 pub mod report;
 pub mod sidecar;
 pub mod stats;

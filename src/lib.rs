@@ -24,6 +24,8 @@
 //! the document proves safe. [`change`] asks git what a change did, which [`Report::within`]
 //! narrows a run to and which says what `allow` entries a change adds. [`mod@write`] replaces a
 //! file whole, as `fix` and `deslag update` do.
+//!
+//! [`phrase`] reads the noun phrases and verb groups of each tagged sentence.
 
 use std::io;
 use std::num::NonZeroU32;
@@ -40,6 +42,7 @@ pub mod lint;
 pub mod news;
 pub mod output;
 pub mod parse;
+pub mod phrase;
 pub mod tag;
 pub mod version;
 pub mod write;

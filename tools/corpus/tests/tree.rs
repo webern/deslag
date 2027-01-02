@@ -20,6 +20,7 @@ use deslag_corpus::load;
 use deslag_corpus::measure::{Corpus, Doc, Filters, Label, Tier};
 use deslag_corpus::ngrams::{Counting, Gram, ngrams};
 use deslag_corpus::profile::{MIN_SENTENCES, profile};
+use deslag_corpus::rated::rated;
 use deslag_corpus::report::{DEFAULT_CONFIG, report};
 use deslag_corpus::summary::summary;
 use deslag_corpus::time::time;
@@ -264,6 +265,25 @@ fn the_profile_measures_both_sides_by_repository() {
         assert!(row.interval[0] <= row.interval[1], "{}", row.measure);
         assert!(rendered.contains(row.measure), "{rendered}");
     }
+}
+
+/// The exam of the level family: a paragraph with more particulars is one readers rated as
+/// written closer to the implementation.
+#[test]
+fn every_rated_paragraph_is_measured_and_detail_falls_as_level_rises() {
+    let found = rated(repo_root()).unwrap_or_else(|problem| panic!("{problem}"));
+    assert!(found.paragraphs[1] > 0 && found.paragraphs[2] > 0);
+    for row in &found.rows {
+        for correlation in row.effort.iter().chain(&row.level) {
+            assert!((-1.0..=1.0).contains(correlation), "{}", row.measure);
+        }
+    }
+    let detail = found
+        .rows
+        .iter()
+        .find(|row| row.measure == "particulars per 100 tokens")
+        .expect("the rate is listed");
+    assert!(detail.level.iter().all(|level| *level < 0.0), "{detail:?}");
 }
 
 #[test]

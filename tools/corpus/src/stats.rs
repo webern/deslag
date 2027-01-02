@@ -146,6 +146,45 @@ impl Bootstrap {
     }
 }
 
+/// The rank of each value among `values`, from 1, with tied values sharing the mean of their
+/// ranks.
+fn ranks(values: &[f64]) -> Vec<f64> {
+    let mut order: Vec<usize> = (0..values.len()).collect();
+    order.sort_by(|a, b| values[*a].total_cmp(&values[*b]));
+    let mut ranks = vec![0.0; values.len()];
+    let mut start = 0;
+    while start < order.len() {
+        let mut end = start + 1;
+        while end < order.len() && values[order[end]] == values[order[start]] {
+            end += 1;
+        }
+        let rank = (start + end + 1) as f64 / 2.0;
+        for at in &order[start..end] {
+            ranks[*at] = rank;
+        }
+        start = end;
+    }
+    ranks
+}
+
+/// Spearman's rank correlation of `a` and `b`, which are as long as each other: 1 when one rises
+/// with the other, -1 when it falls, and 0 when either does not vary.
+pub fn spearman(a: &[f64], b: &[f64]) -> f64 {
+    let (a, b) = (ranks(a), ranks(b));
+    let mean = (a.len() + 1) as f64 / 2.0;
+    let (mut both, mut left, mut right) = (0.0, 0.0, 0.0);
+    for (x, y) in a.iter().zip(&b) {
+        both += (x - mean) * (y - mean);
+        left += (x - mean) * (x - mean);
+        right += (y - mean) * (y - mean);
+    }
+    if left == 0.0 || right == 0.0 {
+        0.0
+    } else {
+        both / (left * right).sqrt()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,5 +251,13 @@ mod tests {
         let [low, high] = bootstrap.interval(&[(7, 400.0)], &[], 1.0);
         assert_eq!(low, 1.0);
         assert!(high > 20.0, "{high}");
+    }
+
+    #[test]
+    fn spearman_reads_ranks_and_shares_them_between_ties() {
+        assert_eq!(spearman(&[1.0, 2.0, 9.0], &[10.0, 20.0, 21.0]), 1.0);
+        assert_eq!(spearman(&[1.0, 2.0, 9.0], &[3.0, 2.0, 1.0]), -1.0);
+        assert_eq!(spearman(&[1.0, 1.0, 1.0], &[3.0, 2.0, 1.0]), 0.0);
+        assert_eq!(ranks(&[5.0, 1.0, 5.0]), [2.5, 1.0, 2.5]);
     }
 }

@@ -3,7 +3,7 @@
 Status: DRAFT
 
 This is the record of a study into two faults of LLM prose: writing at the wrong level, and prose
-that costs its reader too much effort. It was produced in December 2026 from eight experiments and
+that costs its reader too much effort. It was produced in December 2026 from ten experiments and
 a reading of the research on both. It does not bind any code. `docs/design/reading-model.md` is the design drawn
 from it, and cites its sections.
 
@@ -202,10 +202,72 @@ against judged upkeep at +0.69.
 `deslag-corpus profile --file` gives the same reading of those docs from `src/profile/`: 9.1 then
 11.4 with no instruction, 0.1 with the level instruction, 14.6 under the budget alone.
 
-## 10. Limits
+## 10. Terms a document never introduces
 
-1. Every rating is by a language model. The owner has not rated a paragraph.
-2. The edit experiment is two chains an arm, one subsystem, one model.
+Two language models of different kinds each read 24 whole files, 12 human and 12 LLM, from top to
+bottom, and listed each term the file used as if its reader knew it: a name of the project's own
+that the file had not explained by its first use. One listed 48 terms and the other 35, and 30 of
+the first reader's were on the second's list. LLM files held 3.4 such terms a file by one reader
+and 2.5 by the other. Human files held 0.6 and 0.4.
+
+Three signals that the ledger can read were tried against those lists, over 2,429 first mentions.
+
+| Signal at a term's first mention                         | Marked by both readers |
+| -------------------------------------------------------- | ---------------------: |
+| any first mention                                        |                   2.8% |
+| opens with *the*, *this* or another definite word        |                   1.6% |
+| followed by *is*, *are*, a colon or a dash               |              0% to 1% |
+| a word under three other repositories use, with no cue   |                   6.5% |
+| a phrase at most one other repository writes, no cue     |                   3.3% |
+
+A definite first mention does not mark an unintroduced term. A defining cue does clear a term. Rare
+words are marked about twice as often as the rest.
+
+No rule built from these is a lint. The rare phrases found 15 of the first reader's 48 terms among
+335 phrases, and either reader had marked 19 of the 335. The terms they missed are common words
+used as a local name, such as *contract*, *evidence* and *policy*.
+
+The count of rare phrases does differ by author, 229 in the LLM files against 106 in the human
+ones, so it may serve as a rate over a file where it fails as a finding about one term.
+
+## 11. Three edits by the session that made the change
+
+Section 9 gave each edit to a fresh agent. Here one agent implemented three changes to the same
+code in its own session, and updated the design doc after each. The doc it started from was at the
+level of design and defined its vocabulary.
+
+Five arms, three runs each: a fresh agent an edit as
+in section 9, the same session with nothing more, the same session told to stay at the level of
+design, and the same session under a byte budget with each of two messages. The second message
+adds, to the first, that room is made by taking content out and never by compressing sentences.
+
+| Arm                          | Particulars per 100 tokens | Level | Effort | Upkeep | Quality |
+| ---------------------------- | -------------------------: | ----: | -----: | -----: | ------: |
+| the doc they started from    |                        0.3 |   3.0 |    1.0 |    2.0 |     3.5 |
+| fresh agent an edit          |                        1.0 |   2.2 |    3.0 |    4.0 |     2.8 |
+| same session                 |                        0.6 |   2.2 |    2.5 |    3.5 |     3.2 |
+| same session, told the level |                        0.2 |   3.2 |    2.0 |    2.3 |     4.3 |
+| same session, first message  |                        0.4 |   3.3 |    2.0 |    1.7 |     3.3 |
+| same session, second message |                        0.5 |   3.7 |    1.2 |    1.5 |     4.2 |
+
+The last four columns are the means of two blind judges of different models, from 1 to 5, over
+the final docs. They agreed at 0.64 on level, 0.78 on effort, 0.85 on upkeep and 0.21 on quality.
+
+The session that made the change did not write a lower doc than the fresh agent. Every arm stayed
+near the level of the doc it was given, which suggests a doc that is already at the level of design
+holds its writer there.
+
+With no budget the doc grew from 3,900 bytes to about 6,900 in three
+edits, and the judges placed it lower and costlier to keep. Both messages held the doc to its
+4,200 bytes. Under the first, both judges found compressed sentences without being asked. Under
+the second, effort was 1.2 against 2.0.
+
+## 12. Limits
+
+1. Every rating is by a language model. The owner has not rated a paragraph. The lists of
+   section 10 are by language models too.
+2. The edit experiments are two or three runs an arm, one subsystem, one model. Section 11 began
+   from a good doc and did not test a poor one, and its judges agreed little on quality.
 3. The as-built history is one repository and one family of writers.
 4. The corpus's human files predate 2022 and its LLM files do not, so time and authorship are
    confounded in section 3. Section 4 removes that for 105 pairs.

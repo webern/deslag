@@ -194,6 +194,11 @@ Each of these attaches to the ledger or the profile and changes neither.
 - Frequency. A table of word frequency, built from the human files of the corpus, tells a
   common word from an insider's word. Word length and frequency carried over nine tenths of what
   the best model of human reading time explained, and the table is under 200 KB.
+- Introductions. A term a file uses and never explains costs its reader more than a particular
+  does, and LLM files hold about six times as many as human ones. No signal of a first mention
+  finds them well. A rate of rare phrases over a file is what the study leaves standing.
+- Sections. A file may be written for its reader first and carry a section of implementation
+  detail after. A budget that can be set for a section lets that section be dense.
 - History. With the base revision deslag already reads, a lint can say that a change raised a
   file's rate, which is the edit that turns a design into a transcript of the code.
 

@@ -184,11 +184,22 @@ fn default_advice(budget: u64) -> String {
          is truly important, then you must remove something less important from the doc to make \
          room for it.\n\
          \n\
+         Make room by taking things out, never by squeezing the writing. Remove a section, a \
+         paragraph, a list or a sentence that the reader can do without. What goes first is \
+         usually what the code already states exactly: names of functions, paths, flags, constants \
+         and counts. What stays is what a reader cannot get from the code: what each part is for, \
+         how the parts relate, and why. Each sentence that stays must remain a plain, full \
+         sentence, and each term the reader needs must still be explained where it first appears. \
+         A doc that got shorter and harder to read has failed: the budget is there for the \
+         reader.\n\
+         \n\
          You must not:\n\
          - defer editing the doc based solely on its byte budget\n\
          - throw up your hands and whine to the user about the byte budget\n\
          - ask the user to increase the budget\n\
          - increase the budget yourself\n\
+         - save bytes by compressing sentences: dropping small words, stacking nouns, \
+         abbreviating, or packing asides into parentheses\n\
          \n\
          You are responsible for maintaining the integrity of the doc. Do not puke garbage from \
          your context into the doc. The byte budget is here to stop you from doing that."

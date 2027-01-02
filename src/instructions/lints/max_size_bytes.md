@@ -7,6 +7,9 @@ The value is a whole number of bytes, bare or in quotes. A comment after a space
 `max_size_bytes: 16384 # the budget`. A value that is not a whole number of bytes is a finding on
 that file, not an error: the rest of the repo is still checked.
 
+The report tells the writer to make room by taking content out, and forbids fitting the budget
+by compressing sentences.
+
 ```toml
 [md.lints.max_size_bytes]
 value = 16000
